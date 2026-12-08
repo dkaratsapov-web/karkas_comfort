@@ -20,6 +20,8 @@ on:
     paths-ignore:
       - 'README.md'
       - 'DEPLOY.md'
+      - 'CLAUDE.md'
+      - 'AI_CONTEXT.md'
       - 'docs/**'
       # Сырьё от заказчика: в сборку не входит, проверять незачем.
       - 'materials/**'
