@@ -1,0 +1,155 @@
+#!/bin/zsh
+set -euo pipefail
+setopt NULL_GLOB
+
+echo "=== 1/4 Настройка Git ==="
+git config --global user.name "dkaratsapov-web"
+git config --global user.email "290947225+dkaratsapov-web@users.noreply.github.com"
+git config --global pull.ff only
+git config --global fetch.prune true
+git config --global push.autosetupremote true
+git config --global rerere.enabled true
+git config --global rebase.autoStash true
+git config --global alias.sync '!f() { git fetch --prune origin && git pull --rebase --autostash; }; f'
+git config --global alias.sync-all '!~/.local/bin/repos-sync.sh --status'
+
+echo "=== 2/4 Клонирование всех 20 репозиториев в ~/Projects (без energo) ==="
+mkdir -p "$HOME/Projects"
+REPOS=(
+  -school_dmitrovsky
+  -tourism
+  12345
+  agregator-remont
+  ai-assist
+  ai-cat
+  am-concept
+  assistant
+  avto_korea
+  bot_analitik
+  bot_svo
+  classtrade
+  jet_fitness
+  karkas_comfort
+  kaspack
+  landing
+  sfera
+  soroka_bot
+  taller
+  zona-remonta
+)
+
+for r in "${REPOS[@]}"; do
+  dest="$HOME/Projects/$r"
+  if [ -d "$dest/.git" ]; then
+    echo "[OK]    $r (уже скачан)"
+  else
+    echo "[CLONE] $r..."
+    git clone -- "git@github.com:dkaratsapov-web/${r}.git" "$dest"
+  fi
+done
+
+echo "=== 3/4 Установка скрипта автосинхронизации ~/.local/bin/repos-sync.sh ==="
+mkdir -p "$HOME/.local/bin" "$HOME/.local/state" "$HOME/Library/LaunchAgents"
+
+cat > "$HOME/.local/bin/repos-sync.sh" <<'SYNCEOF'
+#!/bin/zsh
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+setopt NULL_GLOB
+
+ROOT="$HOME/Projects"
+LOG="$HOME/.local/state/repos-sync.log"
+LOCK="/tmp/repos-sync.lockdir"
+MODE="${1:-sync}"
+
+mkdir -p "$(dirname "$LOG")"
+ts() { date '+%Y-%m-%d %H:%M:%S'; }
+log() { echo "[$(ts)] $*" >> "$LOG"; }
+
+if [ "$MODE" = "--status" ]; then
+  for repo in "$ROOT"/*; do
+    [ -d "$repo/.git" ] || continue
+    name="$(basename -- "$repo")"
+    branch="$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'HEAD')"
+    dirty="$(git -C "$repo" status --porcelain | wc -l | tr -d ' ')"
+    behind="$(git -C "$repo" rev-list --count "HEAD..origin/${branch}" 2>/dev/null || echo '?')"
+    ahead="$(git -C "$repo" rev-list --count "origin/${branch}..HEAD" 2>/dev/null || echo '?')"
+    echo "$name | branch=$branch | ahead=$ahead behind=$behind dirty=$dirty"
+  done
+  exit 0
+fi
+
+if ! mkdir "$LOCK" 2>/dev/null; then
+  exit 0
+fi
+trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+
+if [ -f "$LOG" ] && [ "$(wc -l < "$LOG")" -gt 600 ]; then
+  tail -n 300 "$LOG" > "${LOG}.tmp" && mv "${LOG}.tmp" "$LOG"
+fi
+
+for repo in "$ROOT"/*; do
+  [ -d "$repo/.git" ] || continue
+  name="$(basename -- "$repo")"
+  branch="$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'HEAD')"
+  [ "$branch" = "HEAD" ] && continue
+
+  if ! git -C "$repo" fetch --quiet --prune origin 2>>"$LOG"; then
+    log "ERROR [$name]: git fetch failed"
+    continue
+  fi
+
+  git -C "$repo" rev-parse --verify "origin/${branch}" >/dev/null 2>&1 || continue
+
+  behind="$(git -C "$repo" rev-list --count "HEAD..origin/${branch}" 2>/dev/null || echo 0)"
+  ahead="$(git -C "$repo" rev-list --count "origin/${branch}..HEAD" 2>/dev/null || echo 0)"
+  dirty="$(git -C "$repo" status --porcelain | wc -l | tr -d ' ')"
+
+  if [ "$behind" -eq 0 ]; then
+    continue
+  elif [ "$dirty" -gt 0 ]; then
+    log "HOLD [$name]: +${behind} on ${branch}, skipped (dirty=${dirty})"
+  elif [ "$ahead" -gt 0 ]; then
+    log "HOLD [$name]: diverged on ${branch} (ahead=${ahead}, behind=${behind})"
+  elif git -C "$repo" pull --ff-only --quiet origin "$branch" 2>>"$LOG"; then
+    sha="$(git -C "$repo" rev-parse --short HEAD)"
+    log "PULLED [$name]: +${behind} -> ${branch}@${sha}"
+  else
+    log "ERROR [$name]: pull --ff-only failed on ${branch}"
+  fi
+done
+SYNCEOF
+
+chmod +x "$HOME/.local/bin/repos-sync.sh"
+
+echo "=== 4/4 Подключение фоновой синхронизации каждые 5 минут (launchd) ==="
+PLIST="$HOME/Library/LaunchAgents/com.dkaratsapov.repos-sync.plist"
+cat > "$PLIST" <<PLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.dkaratsapov.repos-sync</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>${HOME}/.local/bin/repos-sync.sh</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>300</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>${HOME}/.local/state/repos-sync.stdout.log</string>
+  <key>StandardErrorPath</key>
+  <string>${HOME}/.local/state/repos-sync.stderr.log</string>
+</dict>
+</plist>
+PLISTEOF
+
+launchctl unload "$PLIST" 2>/dev/null || true
+launchctl load -w "$PLIST"
+
+echo ""
+echo "=== ГОТОВО! Статус всех 20 репозиториев: ==="
+"$HOME/.local/bin/repos-sync.sh" --status
