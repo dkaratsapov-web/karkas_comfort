@@ -406,7 +406,7 @@ const analytics = [
     };
     try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkMetrika(); } catch (e) { window.kkMetrika(); }
   </script>
-  <noscript><div><img src="https://mc.yandex.ru/watch/${Number(site.metrika)}" style="position:absolute;left:-9999px" alt=""></div></noscript>` : '',
+  <noscript><div><img src="https://mc.yandex.ru/watch/${Number(site.metrika)}" width="1" height="1" style="position:absolute;left:-9999px" alt=""></div></noscript>` : '',
   site.avitoPixel ? `  <script>
     window.kkAvito = function () {
       if (document.getElementById('apxl-code')) return;
