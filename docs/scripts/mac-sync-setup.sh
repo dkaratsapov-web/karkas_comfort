@@ -57,7 +57,7 @@ if [ "$MODE" = "--status" ]; then
   for repo in "$ROOT"/*; do
     [ -d "$repo/.git" ] || continue
     name="$(basename -- "$repo")"
-    branch="$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'HEAD')"
+    branch="$(git -C "$repo" symbolic-ref --short HEAD 2>/dev/null || echo 'HEAD')"
     dirty="$(git -C "$repo" status --porcelain | wc -l | tr -d ' ')"
     behind="$(git -C "$repo" rev-list --count "HEAD..origin/${branch}" 2>/dev/null || echo '?')"
     ahead="$(git -C "$repo" rev-list --count "origin/${branch}..HEAD" 2>/dev/null || echo '?')"
@@ -163,6 +163,27 @@ REPOS=(
   karkas_comfort
 )
 
+clone_resumable() {
+  local url="$1"
+  local dest="$2"
+  rm -rf "$dest"
+  if ! GIT_TERMINAL_PROMPT=0 caffeinate -i git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 -c http.lowSpeedLimit=500 -c http.lowSpeedTime=120 clone --depth 1 --filter=blob:none --no-checkout -- "$url" "$dest"; then
+    return 1
+  fi
+  if ! git -C "$dest" rev-parse --verify HEAD >/dev/null 2>&1; then
+    return 0
+  fi
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if GIT_TERMINAL_PROMPT=0 caffeinate -i git -C "$dest" -c http.version=HTTP/1.1 -c http.postBuffer=524288000 -c http.lowSpeedLimit=500 -c http.lowSpeedTime=120 checkout -f HEAD; then
+      return 0
+    fi
+    echo "[RESUME] попытка $attempt/5 для $(basename -- "$dest")..."
+    sleep 3
+  done
+  return 1
+}
+
 FAILED=()
 for r in "${REPOS[@]}"; do
   dest="$HOME/Projects/$r"
@@ -172,15 +193,16 @@ for r in "${REPOS[@]}"; do
   fi
   rm -rf "$dest"
   echo "[CLONE] $r (HTTPS)..."
-  if GIT_TERMINAL_PROMPT=0 git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 clone --depth 1 -- "https://github.com/dkaratsapov-web/${r}.git" "$dest"; then
+  if GIT_TERMINAL_PROMPT=0 caffeinate -i git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 -c http.lowSpeedLimit=500 -c http.lowSpeedTime=120 clone --depth 1 -- "https://github.com/dkaratsapov-web/${r}.git" "$dest"; then
     git -C "$dest" remote set-url origin "git@github.com:dkaratsapov-web/${r}.git"
+  elif echo "[RESUME] $r (HTTPS с докачкой)..." && clone_resumable "https://github.com/dkaratsapov-web/${r}.git" "$dest"; then
+    git -C "$dest" remote set-url origin "git@github.com:dkaratsapov-web/${r}.git"
+  elif echo "[RETRY] $r (SSH:443)..." && clone_resumable "git@github.com:dkaratsapov-web/${r}.git" "$dest"; then
+    :
   else
-    echo "[RETRY] $r (SSH:443)..."
+    echo "[FAIL]  $r (не удалось скачать, продолжим дальше)"
     rm -rf "$dest"
-    if ! git clone --depth 1 -- "git@github.com:dkaratsapov-web/${r}.git" "$dest"; then
-      echo "[FAIL]  $r (не удалось скачать, продолжим дальше)"
-      FAILED+=("$r")
-    fi
+    FAILED+=("$r")
   fi
 done
 
