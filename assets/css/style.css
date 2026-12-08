@@ -3409,37 +3409,14 @@ body::after {
 
 /* ---------- CRO P0 оптимизации (2026-12) ---------- */
 
-/* 1. Контрастная подложка заголовка на десктопе и ссылка на 5-шаговый квиз в hero */
+/* 1. Бесшовное усиление читаемости заголовка на десктопе (без видимой рамки/подложки) */
 @media (min-width: 900px) {
-  .hero__content {
-    padding: 18px 24px 12px;
-    border-radius: var(--r-l);
-    background: radial-gradient(ellipse at center, rgba(15, 17, 19, .54) 0%, rgba(15, 17, 19, .22) 72%, rgba(15, 17, 19, 0) 100%);
+  .hero h1 {
+    text-shadow: 0 2px 26px rgba(8, 6, 4, .72), 0 1px 4px rgba(8, 6, 4, .55);
   }
-  .flight__source {
-    padding: 4px 10px;
-    border-radius: var(--r-s);
-    background: rgba(15, 17, 19, .52);
-    color: rgba(244, 239, 231, .94);
+  .hero__lead {
+    text-shadow: 0 1px 18px rgba(8, 6, 4, .78), 0 1px 3px rgba(8, 6, 4, .55);
   }
-}
-.hero-form__quiz {
-  margin-top: 6px;
-}
-.hero-form__quiz a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--on-dark);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--accent-bright);
-  text-shadow: 0 1px 12px rgba(8, 6, 4, .75);
-}
-.hero-form__quiz a:hover, .hero-form__quiz a:focus-visible {
-  color: #fff;
 }
 
 /* 2. Мобильная кнопка квиза по центру между Звонком и MAX */
@@ -3612,4 +3589,123 @@ body::after {
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+
+/* 7. Региональные гео-страницы (/geo/<slug>/) и перелинковка направлений */
+.geo-hero {
+  padding: clamp(18px, 2.4vw, 32px) 0 clamp(22px, 3vw, 40px);
+}
+.geo-hero__grid {
+  display: grid;
+  gap: clamp(18px, 2.6vw, 36px);
+  align-items: start;
+}
+@media (min-width: 960px) {
+  .geo-hero__grid {
+    grid-template-columns: minmax(0, 1.18fr) minmax(340px, 430px);
+  }
+}
+.geo-hero .crumbs { padding: 0 0 clamp(10px, 1.4vw, 18px); }
+.geo-hero__title {
+  margin-top: 10px;
+  font-size: clamp(27px, 3.2vw, 42px);
+  line-height: 1.08;
+}
+.geo-hero__lead {
+  margin-top: 14px;
+  font-size: clamp(15.5px, 1.15vw, 18px);
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 58ch;
+}
+.geo-hero__facts {
+  list-style: none;
+  margin: clamp(16px, 2vw, 24px) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .geo-hero__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.geo-hero__facts li {
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+.geo-hero__facts b {
+  display: block;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.geo-hero__facts span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.geo-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.geo-hero__formtitle {
+  margin-top: 8px;
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.2;
+}
+.geo-hero__form input {
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+}
+.geo-links {
+  margin-top: clamp(16px, 2vw, 24px);
+}
+.geo-links__label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 12px;
+}
+.geo-links__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.geo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .2s var(--ease), background-color .2s var(--ease), color .2s var(--ease);
+}
+.geo-pill span {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.geo-pill:hover, .geo-pill:focus-visible {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+  color: var(--brand-deep);
+}
+.geo-pill:hover span, .geo-pill:focus-visible span {
+  color: var(--brand-deep);
 }

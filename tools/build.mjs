@@ -47,6 +47,7 @@ const pricing = JSON.parse(read('src/data/pricing.json'));
 const reviews = JSON.parse(read('src/data/reviews.json'));
 const articles = JSON.parse(read('src/data/articles.json'));
 const geo = JSON.parse(read('src/data/geo.json'));
+const geoPages = existsSync('src/data/geo-pages.json') ? JSON.parse(read('src/data/geo-pages.json')) : [];
 const videos = JSON.parse(read('src/data/videos.json'));
 const flight = JSON.parse(read('src/data/flight.json'));
 
@@ -760,6 +761,7 @@ for (const file of files) {
   content = content.replace(/\{\{flight\}\}/g, () => flightBlock());
   content = content.replace(/\{\{video:(\d+)\}\}/g, (_, n) => videoCard(Number(n)));
   content = content.replace(/\{\{geo\}\}/g, () => geoMap());
+  content = content.replace(/\{\{geo-links\}\}/g, () => geoLinksBlock());
   content = content.replace(/\{\{compare\}\}/g, () => compareTable());
   content = content.replace(/\{\{cta\}\}/g, () => cta);
   content = content.replace(/\{\{cases\}\}/g, () => cases.map(caseTile).join('\n'));
@@ -1633,6 +1635,189 @@ ${cta}
 <meta http-equiv="refresh" content="0; url=/obekty/${c.slug}/"><link rel="canonical" href="/obekty/${c.slug}/"></head>
 <body><a href="/obekty/${c.slug}/">${esc(c.title)}</a></body></html>`));
   built.push({ url: `/obekty/${c.slug}/`, priority: 0.7 });
+}
+
+/* ---------- региональные гео-страницы (/geo/<slug>/) ---------- */
+function geoUrl(slug) { return `/geo/${slug}/`; }
+function geoLinksBlock(activeSlug = '') {
+  if (!geoPages.length) return '';
+  const items = geoPages
+    .filter((g) => g.slug !== activeSlug)
+    .map((g) => `          <a class="geo-pill" href="${geoUrl(g.slug)}">${esc(g.city)}<span>${esc(g.distance)}</span></a>`)
+    .join('\n');
+  return `        <nav class="geo-links" aria-label="Региональные направления строительства">
+          <p class="geo-links__label">${activeSlug ? 'Другие направления строительства' : 'Популярные направления строительства'}</p>
+          <div class="geo-links__list">
+${items}
+          </div>
+        </nav>`;
+}
+
+for (const g of geoPages) {
+  const gProjects = (g.projects || []).map((s) => projects.find((p) => p.slug === s)).filter(Boolean);
+  const gCases = (g.cases || []).map((s) => cases.find((c) => c.slug === s)).filter(Boolean);
+  const gFaq = g.faq || [];
+  const meta = {
+    title: g.title,
+    description: g.description,
+    canonical: `${SITE}${geoUrl(g.slug)}`,
+    ogimage: gProjects[0] ? photoOf(gProjects[0]) : undefined,
+    scripts: []
+  };
+  const content = `    <section class="geo-hero">
+      <div class="container geo-hero__grid">
+        <div class="geo-hero__text">
+          <nav class="crumbs" aria-label="Хлебные крошки">
+            <ol><li><a href="/">Главная</a></li><li><a href="/kontakty.html">География</a></li><li>${esc(g.city)}</li></ol>
+          </nav>
+          <p class="eyebrow">${esc(g.region)} · ${esc(g.distance)}</p>
+          <h1 class="geo-hero__title">${esc(g.h1)}</h1>
+          <p class="geo-hero__lead">${esc(g.lead)}</p>
+          <ul class="geo-hero__facts">
+            <li><b>от 57 000 ₽/м²</b><span>тёплый контур с материалами</span></li>
+            <li><b>от 1,5 мес.</b><span>срок по договору</span></li>
+            <li><b>${esc(g.distance)}</b><span>${esc(g.route)}</span></li>
+          </ul>
+          <div class="geo-hero__actions">
+            <a class="btn btn--ghost btn--sm" href="#zayavka" data-quiz-open>Рассчитать смету за 5 вопросов</a>
+            <button class="btn btn--ghost btn--sm" type="button" data-im="max" data-lead-messenger>Написать в MAX</button>
+          </div>
+        </div>
+        <form class="form card geo-hero__form" novalidate>
+          <p class="eyebrow">Бесплатный расчёт</p>
+          <h2 class="geo-hero__formtitle">Рассчитать дом ${esc(g.inCity)}</h2>
+          <p class="muted" style="font-size:14.5px;margin-top:6px">Подготовим поэтапную смету в 3 комплектациях с учётом доставки до вашего участка.</p>
+          <div class="stack" style="margin-top:16px">
+            <div class="field">
+              <label class="sr-only" for="geo-name-${g.slug}">Ваше имя</label>
+              <input type="text" id="geo-name-${g.slug}" name="name" required autocomplete="name" placeholder="Имя">
+              <span class="field__error" id="geo-name-${g.slug}-error">Укажите имя</span>
+            </div>
+            <div class="field">
+              <label class="sr-only" for="geo-phone-${g.slug}">Телефон</label>
+              <input type="tel" id="geo-phone-${g.slug}" name="phone" required autocomplete="tel" placeholder="+7 (___) ___-__-__">
+              <span class="field__error" id="geo-phone-${g.slug}-error">Введите номер полностью</span>
+            </div>
+            <input type="hidden" name="project" value="Гео: ${esc(g.district)}">
+            <div class="sr-only" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-label="Оставьте поле пустым"></div>
+            <input type="hidden" name="consent" value="1">
+            <button class="btn btn--accent btn--block" type="submit">Получить расчёт<span class="btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></span></button>
+          </div>
+          <p class="obj-head__formnote">Перезвоним в рабочее время 8:00–20:00. Нажимая кнопку, вы даёте <a href="/soglasie/">согласие на обработку персональных данных</a></p>
+          <p class="form__error" role="alert" aria-live="assertive"></p>
+          <p class="form__ok" role="status" aria-live="polite">Спасибо! Заявка принята — перезвоним в рабочее время с 8:00 до 20:00.</p>
+        </form>
+      </div>
+    </section>
+
+    <section class="section section--paper section--tight">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow" data-num="01">Специфика направления</p>
+          <h2>Как строим ${esc(g.inCity)}</h2>
+        </div>
+        <div class="grid grid--3">
+          <article class="card">
+            <h3>${esc(g.soilTitle)}</h3>
+            <p style="margin-top:8px">${esc(g.soilText)}</p>
+          </article>
+          <article class="card">
+            <h3>${esc(g.logisticsTitle)}</h3>
+            <p style="margin-top:8px">${esc(g.logisticsText)}</p>
+          </article>
+          <article class="card">
+            <h3>${esc(g.focusTitle)}</h3>
+            <p style="margin-top:8px">${esc(g.focusText)}</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+${gProjects.length ? `    <section class="section section--tight">
+      <div class="container">
+        <div class="section__head section__head--row">
+          <div>
+            <p class="eyebrow" data-num="02">Популярные проекты</p>
+            <h2>Проекты домов для строительства ${esc(g.inCity)}</h2>
+          </div>
+          <a class="btn btn--ghost btn--sm" href="/proekty.html">Все ${projects.length} проектов →</a>
+        </div>
+        <div class="grid grid--3 swipe">
+${gProjects.map(projectCard).join('\n')}
+        </div>
+      </div>
+    </section>
+` : ''}
+${gCases.length ? `    <section class="section section--paper section--tight">
+      <div class="container">
+        <div class="section__head section__head--row">
+          <div>
+            <p class="eyebrow" data-num="03">Реальные стройки</p>
+            <h2>Наши построенные объекты</h2>
+          </div>
+          <a class="btn btn--ghost btn--sm" href="/obekty.html">Все ${cases.length} объектов →</a>
+        </div>
+        <div class="grid grid--2">
+${gCases.map(caseTile).join('\n')}
+        </div>
+      </div>
+    </section>
+` : ''}
+${gFaq.length ? `    <section class="section section--tight">
+      <div class="container container--text">
+        <div class="section__head">
+          <p class="eyebrow" data-num="04">Частые вопросы</p>
+          <h2>Вопросы о строительстве ${esc(g.inCity)}</h2>
+        </div>
+        <div class="faq">
+${gFaq.map((f) => `          <details class="faq__item">
+            <summary>${esc(f.q)}</summary>
+            <p>${esc(f.a)}</p>
+          </details>`).join('\n')}
+        </div>
+      </div>
+    </section>
+` : ''}
+    <section class="section section--paper section--tight">
+      <div class="container">
+${geoLinksBlock(g.slug)}
+      </div>
+    </section>
+
+${cta}`;
+
+  const blocks = [
+    ld({
+      '@context': 'https://schema.org',
+      '@type': 'GeneralContractor',
+      name: 'Каркас Комфорт',
+      url: `${SITE}${geoUrl(g.slug)}`,
+      telephone: '+7-920-171-69-69',
+      areaServed: [g.city, g.district, g.region],
+      priceRange: 'от 57 000 ₽/м²',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'ул. Серебряная, 12, офис 31',
+        addressLocality: 'Тверь',
+        postalCode: '170100',
+        addressCountry: 'RU'
+      }
+    }),
+    breadcrumbLd([
+      { name: 'Главная', url: '/' },
+      { name: 'География', url: '/kontakty/' },
+      { name: g.city, url: geoUrl(g.slug) }
+    ]),
+    ...(gFaq.length ? [ld({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: gFaq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
+    })] : [])
+  ];
+
+  mkdirSync(`${OUT}/geo/${g.slug}`, { recursive: true });
+  writeFileSync(`${OUT}/geo/${g.slug}/index.html`, page({ file: `geo/${g.slug}/`, meta, content, extraLd: blocks.join('\n'), bodyClass: 'page-dense' }));
+  built.push({ url: geoUrl(g.slug), priority: 0.8 });
 }
 
 /* ---------- sitemap ---------- */

@@ -44,7 +44,11 @@
 - **Секреты и состояние сервера:** не коммитить и не затирать при деплое `api/config.php`, `api/admin-users.json`, `api/settings.json`, `api/leads.jsonl`, `api/leads-state.json`, `api/leads.csv`.
 
 ## 4. Последние изменения (сверху — свежие)
-- **2026-12-09 (Antigravity, Спринт 2 — фильтры каталога, врезки в 40 статей, сквозная аналитика):**
+- **2026-12-09 (Antigravity, Спринт 3 — 8 региональных гео-страниц + правки hero):**
+  - Созданы 8 уникальных посадочных страниц под SEO и гео-трафик в `src/data/geo-pages.json` и генератор `/geo/<slug>/` в `tools/build.mjs`: Конаково (`/geo/konakovo/`), Удомля (`/geo/udomlya/`), Торжок (`/geo/torzhok/`), Ржев (`/geo/rzhev/`), Дубна и Кимры (`/geo/dubna-kimry/`), Клин (`/geo/klin/`), Дмитров (`/geo/dmitrov/`), Солнечногорск (`/geo/solnechnogorsk/`) — с локальной формой, спецификой грунтов и логистики, подборкой проектов, реальными объектами, локальным `FAQPage` + `GeneralContractor` JSON-LD и перелинковкой на главной (`{{geo-links}}`) и между городами (макс. пересечение текстов 1,28 %).
+  - По замечаниям владельца с боевого экрана убрана видимая прямоугольная подложка `.hero__content` (оставлена чистая тень текста без рамки) и убрана строка ссылки на квиз под формой первого экрана (`src/pages/index.html`, `assets/css/style.css`).
+  - Сборка `npm run pages` + `node tools/seo.mjs` (78 страниц, 0 замечаний) — отправлено в прод.
+- **2026-12-09 (Antigravity, Спринт 2, `059dd4e` — фильтры каталога, врезки в 40 статей, сквозная аналитика):**
   - В каталоге `/proekty/` (`src/pages/proekty.html`, `assets/js/main.js`, `assets/css/style.css`) добавлены быстрые фильтры по площади и бюджету, сортировка и единая расчётная ставка `≈ N ₽/м²` на всех карточках `projectCard` в `tools/build.mjs` (на мобильном каталог стал вертикальной сеткой).
   - Во все 40 статей (`/stati/*/index.html`, `tools/build.mjs`) внедрена коммерческая врезка «Проекты по теме» с 3 релевантными проектами и кнопкой 5-шагового квиза.
   - В `assets/js/main.js`, `server/api/lead.php`, `server/admin/deal.php` и `server/admin/index.php` подключена передача `yclid`, `gclid` и `ym_uid` (ClientID Яндекс.Метрики из `_ym_uid`), отображение в карточке сделки и кнопка выгрузки **«Метрика CSV»** (`?export=metrika`) в официальном формате офлайн-конверсий (`ClientId,Yclid,Target,DateTime,Price,Currency`: `crm_contact`, `crm_meet`, `crm_estimate`, `crm_contract`).
