@@ -1208,16 +1208,9 @@ for (const p of projects) {
 
     <section class="section section--tight" style="padding-top:clamp(12px,1.4vw,20px)">
       <div class="container">
-        <div class="split split--narrow">
-          <div class="stack" style="gap:clamp(12px,1.4vw,18px)">
+        <div class="split split--narrow project-split">
+          <div class="project-gallery">
 ${galleryBlock(p)}
-
-            <div class="card spec-card">
-              <h2 class="spec-card__title">Характеристики проекта</h2>
-              <dl class="spec-card__grid">
-${specs.map(([t, v]) => `                <div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join('\n')}
-              </dl>
-            </div>
           </div>
 
           <aside class="project-aside">
@@ -1247,6 +1240,13 @@ ${p.packages.map((k) => `                <li><a href="#komplektacii"><span>${esc
               </ul>
             </div>
           </aside>
+
+          <div class="card spec-card project-specs">
+            <h2 class="spec-card__title">Характеристики проекта</h2>
+            <dl class="spec-card__grid">
+${specs.map(([t, v]) => `              <div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join('\n')}
+            </dl>
+          </div>
         </div>
       </div>
     </section>
@@ -1496,8 +1496,15 @@ for (const c of cases) {
   const gallery = photoGallery(list, c.groups, alt, `${c.slug}-all`);
 
   const facts = caseMeta(c);
+  const objTitle = (() => {
+    const full = `${c.title} — построенный каркасный дом | Каркас Комфорт`;
+    if (full.length <= 60) return full;
+    const mid = `${c.title} — каркасный дом | Каркас Комфорт`;
+    if (mid.length <= 60) return mid;
+    return `${c.title} | Каркас Комфорт`;
+  })();
   const meta = {
-    title: `${c.title} — построенный каркасный дом | Каркас Комфорт`,
+    title: objTitle,
     description: fitDesc(`${c.title}${c.place ? `, ${c.place}` : ''}: ${list.length} фотографий ${c.photoStage === 'construction' ? 'со стройки' : 'со сдачи'}. ${c.lead || (c.photoStage === 'construction' ? 'Съёмка с площадки в процессе строительства.' : 'Съёмка с площадки после сдачи дома.')}`),
     priority: 0.7,
     breadcrumb: [
@@ -1521,6 +1528,7 @@ for (const c of cases) {
           ${c.place ? `<p class="obj-head__place">${esc(c.place)}</p>` : ''}
           ${c.lead ? `<p class="obj-head__lead">${esc(c.lead)}</p>` : ''}
           ${facts.length ? `<ul class="obj-head__facts">${facts.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
+          ${projects.some((x) => x.slug === (c.project || c.slug)) ? `<p class="obj-head__projlink"><a href="${projectUrl(c.project || c.slug)}">Планировка и смета этого дома →</a></p>` : ''}
           <form class="form obj-head__form" novalidate>
             <p class="obj-head__formtitle">Посчитаем такой же дом</p>
             <div class="obj-head__formrow">

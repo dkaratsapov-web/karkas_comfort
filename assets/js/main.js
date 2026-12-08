@@ -999,16 +999,24 @@ function heroSlider() {
 
     const open = (from) => {
       opener = from || null;
+      const tierId = from?.dataset?.quizTier;
+      if (tierId) {
+        const tierInput = quiz.querySelector(`.quiz__step[data-step="2"] input[value="${tierId}"]`);
+        if (tierInput) {
+          tierInput.checked = true;
+          tierInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
       quiz.hidden = false;
       requestAnimationFrame(() => quiz.classList.add('is-open'));
       document.body.classList.add('is-locked');
       refreshExtras();
       show(0);
-      track('quiz_open', { page: location.pathname });
+      track('quiz_open', { page: location.pathname, tier: tierId || '' });
     };
 
     document.addEventListener('click', (e) => {
-      const link = e.target.closest('[data-quiz-open]');
+      const link = e.target.closest('[data-quiz-open], [data-quiz-trigger]');
       if (!link) return;
       e.preventDefault();
       open(link);
@@ -1072,7 +1080,7 @@ function heroSlider() {
       const link = e.target.closest('a[href$="#zayavka"], a[href$="#raschet"], [data-lead-modal]');
       if (!link || link.closest('.modal')) return;
       /* кнопка квиза ведёт на ту же форму, но если квиз собрался — открывает его */
-      if (quizReady && link.hasAttribute('data-quiz-open')) return;
+      if (quizReady && (link.hasAttribute('data-quiz-open') || link.hasAttribute('data-quiz-trigger'))) return;
       e.preventDefault();
       const nav = link.closest('.mobile-nav');
       if (nav && nav.classList.contains('is-open')) $('.burger')?.click();
@@ -1080,6 +1088,21 @@ function heroSlider() {
     });
 
     modal.addEventListener('click', (e) => { if (e.target.closest('[data-modal-close]')) close(); });
+
+    /* Скрывать плавающие мобильные кнопки .actionbar при вводе в любое поле формы */
+    document.addEventListener('focusin', (e) => {
+      if (e.target && e.target.matches('input, textarea, select')) {
+        document.body.classList.add('input-focused');
+      }
+    });
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        const ae = document.activeElement;
+        if (!ae || !ae.matches('input, textarea, select')) {
+          document.body.classList.remove('input-focused');
+        }
+      }, 60);
+    });
     document.addEventListener('keydown', (e) => {
       if (modal.hidden) return;
       if (e.key === 'Escape') { close(); return; }

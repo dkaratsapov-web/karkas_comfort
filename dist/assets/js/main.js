@@ -468,17 +468,19 @@ function figures() {
   });
 }
 
-/* Окно о cookie. Необходимые cookie работают всегда, аналитика
-   (Яндекс.Метрика) — только после «Принять». Выбор хранится в браузере;
-   на странице /cookie/ его можно сбросить и выбрать заново. */
+/* Версия согласия меняется при добавлении нового сервиса.
+   На странице /cookie/ выбор можно сбросить и сделать заново. */
 function cookieBar() {
-  const KEY = 'kk-cookie';
+  const KEY = 'kk-cookie-v2';
   let choice = null;
   try { choice = localStorage.getItem(KEY); } catch { /* хранилище закрыто — спросим заново */ }
 
   const save = (v) => {
     try { localStorage.setItem(KEY, v); } catch { /* не сохранилось — окно появится ещё раз */ }
-    if (v === 'all' && typeof window.kkMetrika === 'function') window.kkMetrika();
+    if (v === 'all') {
+      window.kkMetrika?.();
+      window.kkAvito?.();
+    }
   };
 
   const show = () => {
@@ -488,7 +490,7 @@ function cookieBar() {
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Согласие на cookie');
     bar.innerHTML =
-      '<p class="cookiebar__text">Сайт использует cookie. Необходимые работают всегда, аналитические (Яндекс.Метрика) — только с вашего согласия. ' +
+      '<p class="cookiebar__text">Необходимые cookie работают всегда. Яндекс.Метрика и пиксель Авито подключаются только с вашего согласия. ' +
       '<a href="/cookie/">Подробнее</a></p>' +
       '<div class="cookiebar__btns">' +
       '<button class="btn btn--sm cookiebar__ok" type="button">Принять</button>' +
@@ -503,6 +505,10 @@ function cookieBar() {
 
   $$('[data-cookie-reset]').forEach((b) => b.addEventListener('click', () => {
     try { localStorage.removeItem(KEY); } catch { /* ничего */ }
+    if (window.kkMetrikaOn || document.getElementById('apxl-code')) {
+      location.reload();
+      return;
+    }
     show();
   }));
 
@@ -993,16 +999,24 @@ function heroSlider() {
 
     const open = (from) => {
       opener = from || null;
+      const tierId = from?.dataset?.quizTier;
+      if (tierId) {
+        const tierInput = quiz.querySelector(`.quiz__step[data-step="2"] input[value="${tierId}"]`);
+        if (tierInput) {
+          tierInput.checked = true;
+          tierInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
       quiz.hidden = false;
       requestAnimationFrame(() => quiz.classList.add('is-open'));
       document.body.classList.add('is-locked');
       refreshExtras();
       show(0);
-      track('quiz_open', { page: location.pathname });
+      track('quiz_open', { page: location.pathname, tier: tierId || '' });
     };
 
     document.addEventListener('click', (e) => {
-      const link = e.target.closest('[data-quiz-open]');
+      const link = e.target.closest('[data-quiz-open], [data-quiz-trigger]');
       if (!link) return;
       e.preventDefault();
       open(link);
@@ -1066,7 +1080,7 @@ function heroSlider() {
       const link = e.target.closest('a[href$="#zayavka"], a[href$="#raschet"], [data-lead-modal]');
       if (!link || link.closest('.modal')) return;
       /* кнопка квиза ведёт на ту же форму, но если квиз собрался — открывает его */
-      if (quizReady && link.hasAttribute('data-quiz-open')) return;
+      if (quizReady && (link.hasAttribute('data-quiz-open') || link.hasAttribute('data-quiz-trigger'))) return;
       e.preventDefault();
       const nav = link.closest('.mobile-nav');
       if (nav && nav.classList.contains('is-open')) $('.burger')?.click();
@@ -1074,6 +1088,21 @@ function heroSlider() {
     });
 
     modal.addEventListener('click', (e) => { if (e.target.closest('[data-modal-close]')) close(); });
+
+    /* Скрывать плавающие мобильные кнопки .actionbar при вводе в любое поле формы */
+    document.addEventListener('focusin', (e) => {
+      if (e.target && e.target.matches('input, textarea, select')) {
+        document.body.classList.add('input-focused');
+      }
+    });
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        const ae = document.activeElement;
+        if (!ae || !ae.matches('input, textarea, select')) {
+          document.body.classList.remove('input-focused');
+        }
+      }, 60);
+    });
     document.addEventListener('keydown', (e) => {
       if (modal.hidden) return;
       if (e.key === 'Escape') { close(); return; }

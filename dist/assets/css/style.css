@@ -807,16 +807,16 @@ section[id], div[id] { scroll-margin-top: 88px; }
    текст читается на плотном тёмном фоне под ним */
 @media (max-width: 899px) {
   .hero { min-height: auto; }
-  .hero__pic { inset: 0 0 auto; height: 75vw; }
+  .hero__pic { inset: 0 0 auto; height: 58vw; }
   .hero__bg { height: 100%; object-position: center 46%; }
   .hero__scrim {
     background: linear-gradient(180deg,
-      rgba(15, 13, 9, .3) 0, rgba(15, 13, 9, .22) 46vw,
-      rgba(15, 13, 9, .72) 66vw, var(--dark) 75vw, var(--dark) 100%);
+      rgba(15, 13, 9, .32) 0, rgba(15, 13, 9, .24) 36vw,
+      rgba(15, 13, 9, .78) 50vw, var(--dark) 58vw, var(--dark) 100%);
   }
   .hero__inner {
     align-items: stretch;
-    padding-top: calc(75vw + clamp(16px, 3.5vw, 26px));
+    padding-top: calc(58vw + clamp(14px, 3vw, 22px));
     padding-bottom: clamp(22px, 4vw, 32px);
   }
   /* цифры идут перед кнопкой: цена и срок видны до сгиба */
@@ -1546,8 +1546,12 @@ section[id], div[id] { scroll-margin-top: 88px; }
 @media (min-width: 700px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1100px) { .bento { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1300px) { .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* «Наши проекты» на главной: десять объектов ровно в две строки по пять */
-@media (min-width: 1300px) { .bento--five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* Общая сетка позволяет заполнить всю ширину пятью и шестью карточками. */
+@media (min-width: 1300px) {
+  .bento--showcase { grid-template-columns: repeat(30, minmax(0, 1fr)); }
+  .bento--showcase > .tile { grid-column: span 5; }
+  .bento--showcase > .tile:nth-child(-n + 5) { grid-column: span 6; }
+}
 /* один объект занимает всю строку, а не жмётся в узкую колонку */
 .tile {
   display: flex; flex-direction: column; padding: 5px;
@@ -3340,6 +3344,8 @@ body::after {
   .reel-more { display: flex; justify-content: center; width: 100%; margin-top: 16px; min-height: 48px; }
   body.reel-nav-in .actionbar { opacity: 0; pointer-events: none; }
   body.reel-nav-in .actionbar > * { pointer-events: none; }
+  body.input-focused .actionbar { opacity: 0; pointer-events: none; }
+  body.input-focused .actionbar > * { pointer-events: none; }
 }
 @media (max-width: 699px) {
   /* точки на фото читаются на любом кадре: тень у нижнего края */
@@ -3400,3 +3406,107 @@ body::after {
 .lightbox__nav--prev { grid-column: 1; grid-row: 1; }
 .lightbox__stage { grid-column: 2; grid-row: 1; }
 .lightbox__nav--next { grid-column: 3; grid-row: 1; }
+
+/* ---------- CRO P0 оптимизации (2026-12) ---------- */
+
+/* 1. Контрастная подложка заголовка на десктопе и ссылка на 5-шаговый квиз в hero */
+@media (min-width: 900px) {
+  .hero__content {
+    padding: 18px 24px 12px;
+    border-radius: var(--r-l);
+    background: radial-gradient(ellipse at center, rgba(15, 17, 19, .54) 0%, rgba(15, 17, 19, .22) 72%, rgba(15, 17, 19, 0) 100%);
+  }
+  .flight__source {
+    padding: 4px 10px;
+    border-radius: var(--r-s);
+    background: rgba(15, 17, 19, .52);
+    color: rgba(244, 239, 231, .94);
+  }
+}
+.hero-form__quiz {
+  margin-top: 6px;
+}
+.hero-form__quiz a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--on-dark);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--accent-bright);
+  text-shadow: 0 1px 12px rgba(8, 6, 4, .75);
+}
+.hero-form__quiz a:hover, .hero-form__quiz a:focus-visible {
+  color: #fff;
+}
+
+/* 2. Мобильная кнопка квиза по центру между Звонком и MAX */
+@media (max-width: 899px) {
+  .actionbar {
+    gap: 10px;
+    align-items: center;
+  }
+  .actionbar > .actionbar__calc {
+    width: auto;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--accent-bright);
+    color: var(--dark);
+    box-shadow: 0 14px 30px -12px rgba(23, 21, 15, .55);
+  }
+}
+
+/* 3. Страница проекта: на десктопе 2 колонки (галерея + ТЭП слева, липкая карточка справа);
+      на мобильном естественный порядок DOM: Галерея -> Цена/CTA -> Таблица ТЭП */
+.project-split {
+  display: grid;
+  gap: clamp(14px, 1.8vw, 24px);
+}
+@media (min-width: 900px) {
+  .project-split {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+    align-items: start;
+  }
+  .project-gallery { grid-column: 1; grid-row: 1; }
+  .project-specs { grid-column: 1; grid-row: 2; }
+  .project-aside { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* 4. Страница объекта: на мобильном сначала фото дома, потом форма + ссылка на проект */
+@media (max-width: 899px) {
+  .obj-head__cover { order: -1; }
+}
+.obj-head__projlink {
+  margin-top: 12px;
+}
+.obj-head__projlink a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 5. Блок документов: строка с кнопкой получения образца договора и сметы */
+.note-line--cta {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+.note-line__text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}

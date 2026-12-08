@@ -117,8 +117,8 @@
 {{flight}}
       <div class="container container--wide hero__inner">
         <div class="hero__content">
-          <h1>Строим каркасные дома под ключ в Твери</h1>
-          <p class="hero__lead">Фиксированная смета в договоре, выезд и расчёт — бесплатно</p>
+          <h1>Строим каркасные дома под ключ в Твери, области и Подмосковье</h1>
+          <p class="hero__lead">Фиксированная смета в договоре, выезд инженера и расчёт — бесплатно</p>
           <form class="form hero-form" novalidate>
             <div class="hero-form__row">
               <div class="field">
@@ -139,7 +139,8 @@
               <input type="hidden" name="consent" value="1">
               <button class="btn btn--accent" type="submit">Получить расчёт<span class="btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></span></button>
             </div>
-            <p class="hero-form__note">Нажимая кнопку, вы даёте <a href="/soglasie/">согласие на обработку персональных данных</a></p>
+            <p class="hero-form__note">Перезвоним в рабочее время с 8:00 до 20:00, обычно в течение часа. Нажимая кнопку, вы даёте <a href="/soglasie/">согласие на обработку персональных данных</a></p>
+            <p class="hero-form__quiz"><a href="#zayavka" data-quiz-open>Или посчитайте стоимость дома сами за 5 вопросов →</a></p>
             <p class="form__error" role="alert" aria-live="assertive"></p>
             <p class="form__ok" role="status" aria-live="polite">Спасибо! Заявка принята — перезвоним в рабочее время с 8:00 до 20:00.</p>
           </form>
@@ -258,7 +259,7 @@
               <p class="tier__price">от 57 000 ₽<small>за м², без инженерии и отделки</small></p>
             </div>
             <p class="tier__sum">Дом закрыт, утеплён и остеклён: можно въезжать после отделки своими силами.</p>
-            <a class="btn btn--ghost btn--block" href="#zayavka" data-project="Комплектация «Тёплый контур»">Рассчитать<span class="btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></span></a>
+            <a class="btn btn--ghost btn--block" href="#zayavka" data-quiz-open data-quiz-tier="standart" data-project="Комплектация «Тёплый контур»">Рассчитать<span class="btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></span></a>
           </article>
           <article class="card tier tier--featured">
             <div class="tier__head">
@@ -267,7 +268,7 @@
               <p class="tier__price">от 68 000 ₽<small>за м², под чистовую отделку</small></p>
             </div>
             <p class="tier__sum">Свет, тепло и вода уже в доме, стены и полы готовы под чистовую отделку.</p>
-            <a class="btn btn--block" href="#zayavka" data-project="Комплектация «Вайт бокс»">Рассчитать<span class="btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></span></a>
+            <a class="btn btn--block" href="#zayavka" data-quiz-open data-quiz-tier="komfort" data-project="Комплектация «Вайт бокс»">Рассчитать<span class="btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></span></a>
           </article>
           <article class="card tier">
             <div class="tier__head">
@@ -276,7 +277,7 @@
               <p class="tier__price">от 80 000 ₽<small>за м², заезжаете с мебелью</small></p>
             </div>
             <p class="tier__sum">Отделка, полы, санузел и двери готовы — дом принимаете и живёте.</p>
-            <a class="btn btn--ghost btn--block" href="#zayavka" data-project="Комплектация «Под ключ с отделкой»">Рассчитать<span class="btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></span></a>
+            <a class="btn btn--ghost btn--block" href="#zayavka" data-quiz-open data-quiz-tier="pod_kluch" data-project="Комплектация «Под ключ с отделкой»">Рассчитать<span class="btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></span></a>
           </article>
         </div>
 
@@ -439,10 +440,13 @@
           </article>
         </div>
 
-        <p class="note-line">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
-          Образцы договора и сметы высылаем до звонка — попросите в форме или в MAX.
-        </p>
+        <div class="note-line note-line--cta">
+          <p class="note-line__text">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+            <span>Образцы договора и сметы высылаем до звонка — попросите в форме или в MAX.</span>
+          </p>
+          <a class="btn btn--ghost btn--sm" href="#zayavka" data-project="Образец договора и сметы">Получить образец договора и сметы</a>
+        </div>
       </div>
     </section>
 
