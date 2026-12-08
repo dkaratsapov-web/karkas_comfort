@@ -210,6 +210,13 @@ if (!empty($d['utm']) && is_array($d['utm'])) {
     }
     echo implode('<br>', $parts) . '</p>';
 }
+$trackIds = [];
+if (!empty($d['yclid']))  $trackIds[] = 'yclid: ' . h((string) $d['yclid']);
+if (!empty($d['ym_uid'])) $trackIds[] = 'ClientID Метрики: ' . h((string) $d['ym_uid']);
+if (!empty($d['gclid']))  $trackIds[] = 'gclid: ' . h((string) $d['gclid']);
+if ($trackIds) {
+    echo '<p class="muted">' . implode('<br>', $trackIds) . '</p>';
+}
 if (!empty($d['message'])) echo '<p class="quote">' . h($d['message']) . '</p>';
 echo '</div>';
 

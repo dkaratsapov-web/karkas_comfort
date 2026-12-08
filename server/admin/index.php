@@ -70,6 +70,36 @@ $showDeleted = ($_GET['show'] ?? '') === 'deleted';
 $deals = crm_deals($showDeleted);
 
 /* ---------- выгрузка ---------- */
+/* Выгрузка офлайн-конверсий для Яндекс.Метрики и Директа:
+   официальный формат CSV (ClientId,Yclid,Target,DateTime,Price,Currency).
+   Выгружаются реальные сделки с ClientID/yclid, продвинувшиеся по воронке. */
+if (($_GET['export'] ?? '') === 'metrika') {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="metrika-offline-' . date('Y-m-d') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ['ClientId', 'Yclid', 'Target', 'DateTime', 'Price', 'Currency'], ',');
+    $stageTarget = [
+        'contact'  => 'crm_contact',
+        'meet'     => 'crm_meet',
+        'estimate' => 'crm_estimate',
+        'contract' => 'crm_contract',
+        'build'    => 'crm_contract',
+        'done'     => 'crm_contract',
+    ];
+    foreach ($deals as $d) {
+        if (!empty($d['test'])) continue;
+        $cid   = trim((string) ($d['ym_uid'] ?? ''));
+        $yclid = trim((string) ($d['yclid'] ?? ''));
+        if ($cid === '' && $yclid === '') continue;
+        $target = $stageTarget[crm_stage((string) ($d['stage'] ?? 'new'))] ?? '';
+        if ($target === '') continue;
+        $ts = strtotime((string) ($d['updated_at'] ?? $d['at'] ?? 'now')) ?: time();
+        $price = ($target === 'crm_contract' && !empty($d['amount'])) ? (string) ((int) $d['amount']) : '';
+        fputcsv($out, [$cid, $yclid, $target, (string) $ts, $price, $price !== '' ? 'RUB' : ''], ',');
+    }
+    exit;
+}
+
 if (($_GET['export'] ?? '') === 'csv') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="sdelki-' . date('Y-m-d') . '.csv"');
@@ -125,6 +155,7 @@ if ($mine)         echo '<input type="hidden" name="mine" value="1">';
 echo '<input name="q" value="' . h((string) ($_GET['q'] ?? '')) . '" placeholder="Имя, телефон, проект" aria-label="Поиск по сделкам">';
 echo '<button class="btn" type="submit">Найти</button>';
 echo '<a class="btn btn--ghost" href="' . h($link(['export' => 'csv'])) . '">Выгрузить CSV</a>';
+echo '<a class="btn btn--ghost" href="' . h($link(['export' => 'metrika'])) . '" title="Формат офлайн-конверсий Яндекс.Метрики (ClientId, Yclid, Target)">Метрика CSV</a>';
 echo '</form></div>';
 
 /* Проверочные заявки копятся при настройке приёма и забивают список,

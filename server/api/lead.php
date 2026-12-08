@@ -204,6 +204,9 @@ foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
 }
 $referrer = $clean($data['referrer'] ?? '', 200);
 $landing  = $clean($data['landing'] ?? '', 200);
+$yclid    = preg_replace('/[^A-Za-z0-9._-]/', '', $clean($data['yclid'] ?? '', 120)) ?? '';
+$gclid    = preg_replace('/[^A-Za-z0-9._-]/', '', $clean($data['gclid'] ?? '', 120)) ?? '';
+$ym_uid   = preg_replace('/\D+/', '', $clean($data['ym_uid'] ?? '', 40)) ?? '';
 $device   = device_from_ua((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
 $place    = place_by_ip($ip);
 $source   = source_label($utm, $referrer);
@@ -421,6 +424,9 @@ if (!empty($config['crm_webhook'])) {
         'page'    => $page,
         'time'    => $when,
         'ip'      => $ip,
+        'yclid'   => $yclid,
+        'gclid'   => $gclid,
+        'ym_uid'  => $ym_uid,
     ];
     $payload = [];
     foreach (($config['crm_fields'] ?? []) as $crmField => $leadField) {
@@ -463,6 +469,9 @@ $record  = [
     'referrer' => $referrer,
     'landing' => $landing,
     'utm'     => $utm,
+    'yclid'   => $yclid,
+    'gclid'   => $gclid,
+    'ym_uid'  => $ym_uid,
     'consent' => $consent_note,   // какое согласие дано и когда (время — в 'at')
     'test'    => !empty($data['test']),
     'sent'    => ['mail' => $sent, 'telegram' => $telegram, 'max' => $max, 'crm' => $crm],

@@ -44,7 +44,12 @@
 - **Секреты и состояние сервера:** не коммитить и не затирать при деплое `api/config.php`, `api/admin-users.json`, `api/settings.json`, `api/leads.jsonl`, `api/leads-state.json`, `api/leads.csv`.
 
 ## 4. Последние изменения (сверху — свежие)
-- **2026-12-09 (Antigravity, Спринт 1 CRO P0 — готово локально к выкладке):**
+- **2026-12-09 (Antigravity, Спринт 2 — фильтры каталога, врезки в 40 статей, сквозная аналитика):**
+  - В каталоге `/proekty/` (`src/pages/proekty.html`, `assets/js/main.js`, `assets/css/style.css`) добавлены быстрые фильтры по площади и бюджету, сортировка и единая расчётная ставка `≈ N ₽/м²` на всех карточках `projectCard` в `tools/build.mjs` (на мобильном каталог стал вертикальной сеткой).
+  - Во все 40 статей (`/stati/*/index.html`, `tools/build.mjs`) внедрена коммерческая врезка «Проекты по теме» с 3 релевантными проектами и кнопкой 5-шагового квиза.
+  - В `assets/js/main.js`, `server/api/lead.php`, `server/admin/deal.php` и `server/admin/index.php` подключена передача `yclid`, `gclid` и `ym_uid` (ClientID Яндекс.Метрики из `_ym_uid`), отображение в карточке сделки и кнопка выгрузки **«Метрика CSV»** (`?export=metrika`) в официальном формате офлайн-конверсий (`ClientId,Yclid,Target,DateTime,Price,Currency`: `crm_contact`, `crm_meet`, `crm_estimate`, `crm_contract`).
+  - Сборка `npm run pages` + `node tools/seo.mjs` (0 замечаний на 70 страницах) — отправлено в прод.
+- **2026-12-09 (Antigravity, Спринт 1 CRO P0, `c48cd97` — CI 4/4 green):**
   - Подготовлена и запушена в GitHub операционная дорожная карта `docs/roadmap-optimization-2026-12.md` (`b2aa4ac`).
   - Внедрены все 6 P0-оптимизаций сайта (`src/partials/actionbar.html`, `src/pages/index.html`, `src/pages/video.html`, `src/data/cases.json`, `assets/css/style.css`, `assets/js/main.js`, `tools/build.mjs`): мобильная кнопка квиза «Цена · 5 шагов» в `.actionbar`, предвыбор комплектации в квизе с карточек `.tiers` + ссылка на квиз в hero, перестановка цены/CTA выше таблицы ТЭП на мобильных карточках `/proekty/*`, человеческие названия 9 объектов + фото выше формы на мобильных `/obekty/*` + ссылка на проект в шапке объекта, расширение H1 на Тверь/область/Подмосковье + контрастная подложка + компактный мобильный hero (`58vw`), автоскрытие `.actionbar` при фокусе в формах (`body.input-focused`), кнопка «Получить образец договора и сметы» в блоке документов и `{{cta}}` на `/video/`.
   - Выполнены `npm run build` (70 страниц, 551 кадр с водяным знаком) и `node tools/seo.mjs` (**0 замечаний**, включая новый `obekt-11`); изменения закоммичены и отправлены в прод (`origin/claude/karkas-comfort-redesign-0zy3xi`).

@@ -280,28 +280,47 @@
    первой странице визита, дальше теряются — поэтому запоминаем их на
    время визита и прикладываем к заявке: без них непонятно, какая
    реклама привела клиента. */
+function readCookie(name) {
+  const parts = (document.cookie || '').split(';');
+  for (const part of parts) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) {
+      try { return decodeURIComponent(part.slice(idx + 1).trim()); } catch { return part.slice(idx + 1).trim(); }
+    }
+  }
+  return '';
+}
+
 function visitSource() {
   const KEY = 'kk-source';
   let saved = null;
   try { saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
 
+  const q = new URLSearchParams(location.search);
   if (!saved) {
-    const q = new URLSearchParams(location.search);
     const utm = {};
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
       const v = (q.get(k) || '').slice(0, 120);
       if (v) utm[k] = v;
     });
+    const yclid = (q.get('yclid') || '').slice(0, 120);
+    const gclid = (q.get('gclid') || '').slice(0, 120);
+    if (yclid) utm.yclid = yclid;
+    if (gclid) utm.gclid = gclid;
     /* Яндекс.Директ и Google Ads подставляют свою метку, когда utm нет */
-    if (!utm.utm_source && q.get('yclid')) utm.utm_source = 'yandex-direct';
-    if (!utm.utm_source && q.get('gclid')) utm.utm_source = 'google-ads';
+    if (!utm.utm_source && yclid) utm.utm_source = 'yandex-direct';
+    if (!utm.utm_source && gclid) utm.utm_source = 'google-ads';
     saved = Object.assign(utm, {
       referrer: (document.referrer || '').slice(0, 200),
       landing: (location.pathname + location.search).slice(0, 200),
     });
     try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* приватный режим */ }
   }
-  return saved;
+  /* ClientID Яндекс.Метрики читаем каждый раз перед отправкой: посетитель
+     мог принять cookie-баннер уже после входа на первую страницу. */
+  const ymUid = readCookie('_ym_uid').replace(/[^\d]/g, '').slice(0, 40);
+  return ymUid ? Object.assign({}, saved, { ym_uid: ymUid }) : Object.assign({}, saved);
 }
 
 /* Отдельная страница «Спасибо»: по ней в Метрике считаются заявки.
@@ -1259,6 +1278,94 @@ function heroSlider() {
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     });
+  }
+
+  /* ---------- фильтры каталога проектов (/proekty/) ---------- */
+  const filterBar = $('[data-catalog-filters]');
+  const catalogList = $('#catalog-list');
+  if (filterBar && catalogList) {
+    const cards = $$('.project', catalogList);
+    const initialOrder = cards.slice();
+    const countEl = $('[data-catalog-count]', filterBar);
+    const sortEl = $('[data-filter-sort]', filterBar);
+    const emptyEl = $('[data-catalog-empty]');
+    const resetBtn = $('[data-filter-reset]');
+    const fState = { area: 'all', price: 'all', sort: 'default' };
+
+    const inRange = (val, spec) => {
+      if (spec === 'all') return true;
+      const [lo, hi] = spec.split('-').map(Number);
+      return val >= lo && val <= hi;
+    };
+
+    const applyFilters = () => {
+      const ordered = initialOrder.slice();
+      if (fState.sort === 'price-asc') {
+        ordered.sort((a, b) => Number(a.dataset.price || 0) - Number(b.dataset.price || 0));
+      } else if (fState.sort === 'area-asc') {
+        ordered.sort((a, b) => Number(a.dataset.area || 0) - Number(b.dataset.area || 0));
+      }
+      let shown = 0;
+      ordered.forEach((card) => {
+        const area = Number(card.dataset.area || 0);
+        const price = Number(card.dataset.price || 0);
+        const ok = inRange(area, fState.area) && inRange(price, fState.price);
+        card.hidden = !ok;
+        if (ok) shown += 1;
+        catalogList.appendChild(card);
+      });
+      if (countEl) {
+        countEl.textContent = shown === initialOrder.length
+          ? `Все ${initialOrder.length} проектов`
+          : `Показано ${shown} из ${initialOrder.length}`;
+      }
+      if (emptyEl) emptyEl.hidden = shown > 0;
+    };
+
+    filterBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter-area], [data-filter-price]');
+      if (!btn) return;
+      if (btn.dataset.filterArea) {
+        fState.area = btn.dataset.filterArea;
+        $$('[data-filter-area]', filterBar).forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+      } else if (btn.dataset.filterPrice) {
+        fState.price = btn.dataset.filterPrice;
+        $$('[data-filter-price]', filterBar).forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+      }
+      applyFilters();
+    });
+
+    if (sortEl) {
+      sortEl.addEventListener('change', () => {
+        fState.sort = sortEl.value;
+        applyFilters();
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        fState.area = 'all';
+        fState.price = 'all';
+        fState.sort = 'default';
+        if (sortEl) sortEl.value = 'default';
+        $$('[data-filter-area], [data-filter-price]', filterBar).forEach((b) => {
+          const on = b.dataset.filterArea === 'all' || b.dataset.filterPrice === 'all';
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        applyFilters();
+      });
+    }
+
+    applyFilters();
   }
 
   /* ---------- активный пункт меню ---------- */

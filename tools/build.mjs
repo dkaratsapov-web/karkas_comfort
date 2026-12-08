@@ -603,7 +603,10 @@ const productLd = (p) => ld({
 });
 
 /* ---------- шаблоны блоков ---------- */
-const projectCard = (p) => `      <article class="project" data-floors="${p.floors}" data-area="${p.area}" data-beds="${p.bedrooms}" data-price="${priceOf(p)}">
+const projectCard = (p) => {
+  const sum = priceOf(p);
+  const perM2 = p.area ? Math.round(sum / p.area / 1000) * 1000 : 0;
+  return `      <article class="project" data-floors="${p.floors}" data-area="${p.area}" data-beds="${p.bedrooms}" data-price="${sum}">
         <div class="project__media">
           <img src="${photoOf(p)}" alt="Каркасный дом ${p.code}, ${p.size} м, ${areaLabel(p)} м²" loading="lazy" width="900" height="600">
           <span class="project__code">${p.size} м</span>
@@ -612,11 +615,12 @@ const projectCard = (p) => `      <article class="project" data-floors="${p.floo
           <h3 class="project__title"><a href="${projectUrl(p.slug)}">${esc(projectName(p))}</a></h3>
           <ul class="specs"><li>${areaLabel(p)} м²</li><li>${floorsLabel(p.floors)}</li><li>${bedroomsWord(p.bedrooms)}</li>${p.terrace ? '<li>терраса</li>' : ''}</ul>
           <div class="project__foot">
-            <span class="price">${(p.price || p.prices) && !(p.packages && p.packages.length) ? '' : 'от '}${money(priceOf(p))}<small>${priceNote(p)} · ${termOf(p)}</small></span>
+            <span class="price">${(p.price || p.prices) && !(p.packages && p.packages.length) ? '' : 'от '}${money(sum)}<small>${perM2 ? `≈ ${money(perM2)}/м² · ` : ''}${priceNote(p)} · ${termOf(p)}</small></span>
             <span class="project__more">Подробнее →</span>
           </div>
         </div>
       </article>`;
+};
 
 /* Сравнение комплектаций: одна таблица вместо трёх списков —
    видно за пять секунд, что входит в каждую, а что нет. */
@@ -1366,8 +1370,30 @@ ${cta}`;
 }
 
 /* страницы статей */
-for (const a of articles) {
+/* Подборка 3 релевантных проектов для коммерческой врезки внутри статьи:
+   перелинковка ведёт информационный SEO-трафик на карточки проектов и квиз. */
+function articleProjects(a, idx) {
+  const s = `${a.slug} ${a.tag || ''} ${a.title || ''}`.toLowerCase();
+  const bySlug = (slugs) => slugs.map((sl) => projects.find((p) => p.slug === sl)).filter(Boolean);
+  let picked = [];
+  if (/6x6|nebolsh|dacha|banya/.test(s)) {
+    picked = bySlug(['burashevo', 'khodakova', 'kolesnikovo']);
+  } else if (/terras|krylco/.test(s)) {
+    picked = bySlug(['kolesnikovo', 'grishkino', 'olbovo']);
+  } else if (/stoit|smet|dogovor|ipotek|materinsk|komplektac/.test(s)) {
+    picked = bySlug(['burashevo', 'lastochkin', 'grishkino']);
+  } else if (/planirov|pmzh|odnoetazh|vtoroy-svet|mansard/.test(s)) {
+    picked = bySlug(['zavolzhskiy', 'grishkino', 'olbovo']);
+  } else {
+    const start = (idx * 3) % projects.length;
+    for (let i = 0; i < 3; i++) picked.push(projects[(start + i) % projects.length]);
+  }
+  return picked.slice(0, 3);
+}
+
+for (const [artIdx, a] of articles.entries()) {
   const related = (a.related || []).map((s) => articles.find((x) => x.slug === s)).filter(Boolean);
+  const pickedProjects = articleProjects(a, artIdx);
   const meta = {
     title: `${a.title} | Каркас Комфорт`,
     description: a.description,
@@ -1411,6 +1437,24 @@ ${a.faq.map((f) => `            <details class="faq__item">
       </div>
     </article>
 
+${pickedProjects.length ? `    <section class="section section--tight post-projects">
+      <div class="container">
+        <div class="section__head section__head--row">
+          <div>
+            <p class="eyebrow">Проекты по теме</p>
+            <h2>Готовые проекты каркасных домов</h2>
+          </div>
+          <div class="post-projects__actions">
+            <a class="btn btn--sm" href="#zayavka" data-quiz-open>Рассчитать за 5 вопросов</a>
+            <a class="btn btn--ghost btn--sm" href="/proekty.html">Все ${projects.length} проектов →</a>
+          </div>
+        </div>
+        <div class="grid grid--3 swipe">
+${pickedProjects.map(projectCard).join('\n')}
+        </div>
+      </div>
+    </section>
+` : ''}
 ${related.length ? `    <section class="section section--paper">
       <div class="container">
         <div class="section__head">

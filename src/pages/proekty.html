@@ -27,8 +27,46 @@
     <section class="section" id="catalog" style="padding-top:0">
       <div class="container">
         <h2 class="sr-only">Все проекты</h2>
-        <div class="grid grid--3 swipe" id="catalog-list">
+        <div class="cat-filters" data-catalog-filters aria-label="Фильтр проектов">
+          <div class="cat-filters__group" role="group" aria-label="Площадь дома">
+            <span class="cat-filters__label">Площадь</span>
+            <div class="cat-filters__chips">
+              <button type="button" class="cat-chip is-on" data-filter-area="all" aria-pressed="true">Все</button>
+              <button type="button" class="cat-chip" data-filter-area="0-80" aria-pressed="false">до 80 м²</button>
+              <button type="button" class="cat-chip" data-filter-area="80-110" aria-pressed="false">80–110 м²</button>
+              <button type="button" class="cat-chip" data-filter-area="110-999" aria-pressed="false">от 110 м²</button>
+            </div>
+          </div>
+          <div class="cat-filters__group" role="group" aria-label="Бюджет">
+            <span class="cat-filters__label">Бюджет</span>
+            <div class="cat-filters__chips">
+              <button type="button" class="cat-chip is-on" data-filter-price="all" aria-pressed="true">Любой</button>
+              <button type="button" class="cat-chip" data-filter-price="0-6500000" aria-pressed="false">до 6,5 млн</button>
+              <button type="button" class="cat-chip" data-filter-price="6500000-8500000" aria-pressed="false">6,5–8,5 млн</button>
+              <button type="button" class="cat-chip" data-filter-price="8500000-99999999" aria-pressed="false">от 8,5 млн</button>
+            </div>
+          </div>
+          <div class="cat-filters__meta">
+            <label class="cat-filters__sort">
+              <span class="sr-only">Сортировка проектов</span>
+              <select data-filter-sort>
+                <option value="default">По умолчанию</option>
+                <option value="price-asc">Сначала дешевле</option>
+                <option value="area-asc">По площади</option>
+              </select>
+            </label>
+            <span class="cat-filters__count" data-catalog-count aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="grid grid--3" id="catalog-list">
 {{projects:all}}
+        </div>
+        <div class="cat-empty card" data-catalog-empty hidden>
+          <p>По выбранным параметрам готовых проектов нет — любой дом из каталога адаптируем под нужную площадь и бюджет.</p>
+          <div class="cat-empty__actions">
+            <button type="button" class="btn btn--ghost btn--sm" data-filter-reset>Сбросить фильтры</button>
+            <a class="btn btn--sm" href="#zayavka" data-quiz-open>Рассчитать за 5 вопросов</a>
+          </div>
         </div>
       </div>
     </section>

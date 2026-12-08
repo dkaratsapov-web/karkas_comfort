@@ -3510,3 +3510,106 @@ body::after {
   gap: 12px;
   margin: 0;
 }
+
+/* 6. Фильтры каталога /proekty/ и коммерческие врезки в статьях */
+.cat-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 24px;
+  margin-bottom: clamp(18px, 2.2vw, 28px);
+  padding: clamp(14px, 1.6vw, 20px);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-l);
+}
+.cat-filters__group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.cat-filters__label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.cat-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cat-chip {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--page);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+}
+.cat-chip:hover, .cat-chip:focus-visible {
+  border-color: var(--brand);
+}
+.cat-chip.is-on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+.cat-filters__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-left: auto;
+}
+.cat-filters__sort select {
+  font: inherit;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cat-filters__count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .cat-filters__meta {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+}
+.cat-empty {
+  margin-top: 16px;
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+.cat-empty[hidden] { display: none; }
+.cat-empty p { margin: 0; font-size: 15.5px; color: var(--ink-2); max-width: 62ch; }
+.cat-empty__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.post-projects__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
