@@ -13,42 +13,7 @@ git config --global rebase.autoStash true
 git config --global alias.sync '!f() { git fetch --prune origin && git pull --rebase --autostash; }; f'
 git config --global alias.sync-all '!~/.local/bin/repos-sync.sh --status'
 
-echo "=== 2/4 Клонирование всех 20 репозиториев в ~/Projects (без energo) ==="
-mkdir -p "$HOME/Projects"
-REPOS=(
-  -school_dmitrovsky
-  -tourism
-  12345
-  agregator-remont
-  ai-assist
-  ai-cat
-  am-concept
-  assistant
-  avto_korea
-  bot_analitik
-  bot_svo
-  classtrade
-  jet_fitness
-  karkas_comfort
-  kaspack
-  landing
-  sfera
-  soroka_bot
-  taller
-  zona-remonta
-)
-
-for r in "${REPOS[@]}"; do
-  dest="$HOME/Projects/$r"
-  if [ -d "$dest/.git" ]; then
-    echo "[OK]    $r (уже скачан)"
-  else
-    echo "[CLONE] $r..."
-    git clone -- "git@github.com:dkaratsapov-web/${r}.git" "$dest"
-  fi
-done
-
-echo "=== 3/4 Установка скрипта автосинхронизации ~/.local/bin/repos-sync.sh ==="
+echo "=== 2/4 Установка скрипта автосинхронизации ~/.local/bin/repos-sync.sh ==="
 mkdir -p "$HOME/.local/bin" "$HOME/.local/state" "$HOME/Library/LaunchAgents"
 
 cat > "$HOME/.local/bin/repos-sync.sh" <<'SYNCEOF'
@@ -121,7 +86,7 @@ SYNCEOF
 
 chmod +x "$HOME/.local/bin/repos-sync.sh"
 
-echo "=== 4/4 Подключение фоновой синхронизации каждые 5 минут (launchd) ==="
+echo "=== 3/4 Подключение фоновой синхронизации каждые 5 минут (launchd) ==="
 PLIST="$HOME/Library/LaunchAgents/com.dkaratsapov.repos-sync.plist"
 cat > "$PLIST" <<PLISTEOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -150,6 +115,55 @@ PLISTEOF
 launchctl unload "$PLIST" 2>/dev/null || true
 launchctl load -w "$PLIST"
 
+echo "=== 4/4 Быстрое клонирование всех 20 репозиториев в ~/Projects (без energo, --depth 1) ==="
+mkdir -p "$HOME/Projects"
+REPOS=(
+  12345
+  ai-assist
+  am-concept
+  assistant
+  bot_analitik
+  bot_svo
+  classtrade
+  jet_fitness
+  soroka_bot
+  zona-remonta
+  kaspack
+  ai-cat
+  -tourism
+  landing
+  agregator-remont
+  taller
+  avto_korea
+  -school_dmitrovsky
+  sfera
+  karkas_comfort
+)
+
+FAILED=()
+for r in "${REPOS[@]}"; do
+  dest="$HOME/Projects/$r"
+  if [ -d "$dest/.git" ]; then
+    echo "[OK]    $r (уже скачан)"
+    continue
+  fi
+  rm -rf "$dest"
+  echo "[CLONE] $r..."
+  if ! git clone --depth 1 -- "git@github.com:dkaratsapov-web/${r}.git" "$dest"; then
+    echo "[RETRY] $r (повторная попытка)..."
+    rm -rf "$dest"
+    if ! git clone --depth 1 -- "git@github.com:dkaratsapov-web/${r}.git" "$dest"; then
+      echo "[FAIL]  $r (не удалось скачать, продолжим дальше)"
+      FAILED+=("$r")
+    fi
+  fi
+done
+
 echo ""
-echo "=== ГОТОВО! Статус всех 20 репозиториев: ==="
+echo "=== ГОТОВО: статус скачанных репозиториев ==="
 "$HOME/.local/bin/repos-sync.sh" --status
+if [ "${#FAILED[@]}" -gt 0 ]; then
+  echo ""
+  echo "Не докачались (${#FAILED[@]}): ${FAILED[*]}"
+  echo "Перезапусти ту же команду — скрипт докачает только их."
+fi
