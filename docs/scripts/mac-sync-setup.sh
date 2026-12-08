@@ -171,9 +171,11 @@ for r in "${REPOS[@]}"; do
     continue
   fi
   rm -rf "$dest"
-  echo "[CLONE] $r..."
-  if ! git clone --depth 1 -- "git@github.com:dkaratsapov-web/${r}.git" "$dest"; then
-    echo "[RETRY] $r (повторная попытка)..."
+  echo "[CLONE] $r (HTTPS)..."
+  if GIT_TERMINAL_PROMPT=0 git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 clone --depth 1 -- "https://github.com/dkaratsapov-web/${r}.git" "$dest"; then
+    git -C "$dest" remote set-url origin "git@github.com:dkaratsapov-web/${r}.git"
+  else
+    echo "[RETRY] $r (SSH:443)..."
     rm -rf "$dest"
     if ! git clone --depth 1 -- "git@github.com:dkaratsapov-web/${r}.git" "$dest"; then
       echo "[FAIL]  $r (не удалось скачать, продолжим дальше)"
