@@ -391,12 +391,10 @@ ${steps}
    Цели на заявку, звонок и клик по мессенджеру шлёт assets/js/main.js. */
 const analytics = [
   site.metrika ? `  <script>
-    /* Яндекс.Метрика ставит аналитические cookie, а по 152-ФЗ на них нужно
-       согласие до начала сбора. Поэтому счётчик не стартует сам: его
-       запускает kkMetrika() — сразу, если посетитель уже нажал «Принять»,
-       или из окна о cookie (assets/js/main.js).
-       Адрес загрузчика обязательно с ?id=<номер>: без него библиотека
-       грузится, но счётчик не инициализируется. */
+    /* Яндекс.Метрика запускается сразу в <head> с первых секунд визита,
+       чтобы не терять трафик и цели до взаимодействия с окном о cookie.
+       Если посетитель явно выбрал «Отказаться» (kk-cookie-v2 = necessary),
+       счётчик не стартует. Адрес загрузчика обязательно с ?id=<номер>. */
     window.kkMetrika = function () {
       if (window.kkMetrikaOn) return; window.kkMetrikaOn = true;
       (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -406,8 +404,9 @@ const analytics = [
       (window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=${Number(site.metrika)}","ym");
       ym(${Number(site.metrika)}, "init", { ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true });
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkMetrika(); } catch (e) {}
-  </script>`.replace(/\n  <noscript>[\s\S]*$/, '') : '',
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkMetrika(); } catch (e) { window.kkMetrika(); }
+  </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/${Number(site.metrika)}" style="position:absolute;left:-9999px" alt=""></div></noscript>` : '',
   site.avitoPixel ? `  <script>
     window.kkAvito = function () {
       if (document.getElementById('apxl-code')) return;
@@ -423,7 +422,7 @@ const analytics = [
       script.src = 'https://ac.avito.ru/tag.js';
       document.head.appendChild(script);
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkAvito(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkAvito(); } catch (e) { window.kkAvito(); }
   </script>` : '',
   site.gtag ? `  <script async src="https://www.googletagmanager.com/gtag/js?id=${site.gtag}"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config",${JSON.stringify(site.gtag)});</script>` : ''

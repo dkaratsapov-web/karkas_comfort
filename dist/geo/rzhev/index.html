@@ -28,12 +28,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Выезжаете ли вы на замер во Ржев и Ржевский округ?","acceptedAnswer":{"@type":"Answer","text":"Да, работаем по всему Ржевскому округу. Условия выезда инженера и расчёта доставки озвучиваем заранее при первом созвоне — до подписания каких-либо документов."}},{"@type":"Question","name":"Чем каркасный дом лучше газобетона при строительстве во Ржеве?","acceptedAnswer":{"@type":"Answer","text":"Каркасный дом не даёт усадки (отделку можно делать сразу), возводится в 2–3 раза быстрее, требует менее массивного фундамента на пучинистых суглинках и быстрее прогревается зимой."}},{"@type":"Question","name":"Какой срок службы и гарантия у ваших домов?","acceptedAnswer":{"@type":"Answer","text":"На конструктив и выполненные работы действует гарантия 5 лет по договору подряда. При соблюдении технологии пароизоляции и вентиляции каркасный дом служит десятилетиями наравне с каменными."}},{"@type":"Question","name":"Можно ли получить образец сметы и договора до поездки в офис?","acceptedAnswer":{"@type":"Answer","text":"Да, оставьте заявку на этой странице или напишите в MAX — отправим обезличенный образец договора подряда и поэтапной сметы с расшифровкой материалов."}}]}</script>
   <meta name="yandex-verification" content="73b1bd7626f79ddd">
   <script>
-    /* Яндекс.Метрика ставит аналитические cookie, а по 152-ФЗ на них нужно
-       согласие до начала сбора. Поэтому счётчик не стартует сам: его
-       запускает kkMetrika() — сразу, если посетитель уже нажал «Принять»,
-       или из окна о cookie (assets/js/main.js?v=2a9d8b5b).
-       Адрес загрузчика обязательно с ?id=<номер>: без него библиотека
-       грузится, но счётчик не инициализируется. */
+    /* Яндекс.Метрика запускается сразу в <head> с первых секунд визита,
+       чтобы не терять трафик и цели до взаимодействия с окном о cookie.
+       Если посетитель явно выбрал «Отказаться» (kk-cookie-v2 = necessary),
+       счётчик не стартует. Адрес загрузчика обязательно с ?id=<номер>. */
     window.kkMetrika = function () {
       if (window.kkMetrikaOn) return; window.kkMetrikaOn = true;
       (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -43,8 +41,9 @@
       (window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=113852042","ym");
       ym(113852042, "init", { ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true });
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkMetrika(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkMetrika(); } catch (e) { window.kkMetrika(); }
   </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/113852042" style="position:absolute;left:-9999px" alt=""></div></noscript>
   <script>
     window.kkAvito = function () {
       if (document.getElementById('apxl-code')) return;
@@ -60,7 +59,7 @@
       script.src = 'https://ac.avito.ru/tag.js';
       document.head.appendChild(script);
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkAvito(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkAvito(); } catch (e) { window.kkAvito(); }
   </script>
 </head>
 
@@ -562,6 +561,6 @@
     </div>
   </div>
 
-  <script src="/assets/js/main.js?v=2a9d8b5b" defer></script>
+  <script src="/assets/js/main.js?v=e355d97d" defer></script>
 </body>
 </html>

@@ -509,7 +509,7 @@ function cookieBar() {
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Согласие на cookie');
     bar.innerHTML =
-      '<p class="cookiebar__text">Необходимые cookie работают всегда. Яндекс.Метрика и пиксель Авито подключаются только с вашего согласия. ' +
+      '<p class="cookiebar__text">Сайт использует файлы cookie, Яндекс.Метрику и пиксель Авито для анализа посещаемости и рекламы. Продолжая пользоваться сайтом, вы соглашаетесь с этим. ' +
       '<a href="/cookie/">Подробнее</a></p>' +
       '<div class="cookiebar__btns">' +
       '<button class="btn btn--sm cookiebar__ok" type="button">Принять</button>' +

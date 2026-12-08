@@ -28,12 +28,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Есть ли у вас уже построенные объекты в самой Удомле?","acceptedAnswer":{"@type":"Answer","text":"Да, на сайте опубликован построенный дом 120 м² в Удомле (карточка объекта со съёмкой со сдачи). По запросу расскажем о его комплектации и подготовим расчёт похожего дома под ваш участок."}},{"@type":"Question","name":"Как организовано проживание и контроль бригады при стройке в Удомле?","acceptedAnswer":{"@type":"Answer","text":"На объект заезжает наша постоянная бригада; вопросы бытовки и снабжения берём на себя и фиксируем в договоре. По каждому скрытому этапу (каркас, пароизоляция, утепление, кровля) отправляем подробный фотоотчёт."}},{"@type":"Question","name":"Подойдёт ли дом для постоянного зимнего проживания в северной части Тверской области?","acceptedAnswer":{"@type":"Answer","text":"Да: утепление 150 мм в стенах и 200 мм в перекрытиях, качественная проклейка пароизоляции и водяное отопление обеспечивают комфортный микроклимат в морозы без перерасхода на обогрев."}},{"@type":"Question","name":"Работаете ли вы с ипотекой на строительство и материнским капиталом?","acceptedAnswer":{"@type":"Answer","text":"Да, готовим полный комплект документов под требования банка: договор подряда, детальную смету и график производства работ."}}]}</script>
   <meta name="yandex-verification" content="73b1bd7626f79ddd">
   <script>
-    /* Яндекс.Метрика ставит аналитические cookie, а по 152-ФЗ на них нужно
-       согласие до начала сбора. Поэтому счётчик не стартует сам: его
-       запускает kkMetrika() — сразу, если посетитель уже нажал «Принять»,
-       или из окна о cookie (assets/js/main.js?v=2a9d8b5b).
-       Адрес загрузчика обязательно с ?id=<номер>: без него библиотека
-       грузится, но счётчик не инициализируется. */
+    /* Яндекс.Метрика запускается сразу в <head> с первых секунд визита,
+       чтобы не терять трафик и цели до взаимодействия с окном о cookie.
+       Если посетитель явно выбрал «Отказаться» (kk-cookie-v2 = necessary),
+       счётчик не стартует. Адрес загрузчика обязательно с ?id=<номер>. */
     window.kkMetrika = function () {
       if (window.kkMetrikaOn) return; window.kkMetrikaOn = true;
       (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -43,8 +41,9 @@
       (window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=113852042","ym");
       ym(113852042, "init", { ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true });
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkMetrika(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkMetrika(); } catch (e) { window.kkMetrika(); }
   </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/113852042" style="position:absolute;left:-9999px" alt=""></div></noscript>
   <script>
     window.kkAvito = function () {
       if (document.getElementById('apxl-code')) return;
@@ -60,7 +59,7 @@
       script.src = 'https://ac.avito.ru/tag.js';
       document.head.appendChild(script);
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkAvito(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkAvito(); } catch (e) { window.kkAvito(); }
   </script>
 </head>
 
@@ -562,6 +561,6 @@
     </div>
   </div>
 
-  <script src="/assets/js/main.js?v=2a9d8b5b" defer></script>
+  <script src="/assets/js/main.js?v=e355d97d" defer></script>
 </body>
 </html>

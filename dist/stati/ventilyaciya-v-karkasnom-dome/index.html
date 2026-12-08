@@ -28,12 +28,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Можно ли обойтись проветриванием через окна?","acceptedAnswer":{"@type":"Answer","text":"Можно, но зимой это означает выброс тепла и сквозняки, а ночью окна обычно закрыты — именно тогда и накапливается влага. Приточные клапаны решают ту же задачу без потери тепла и без участия человека."}},{"@type":"Question","name":"Рекуператор сильно шумит?","acceptedAnswer":{"@type":"Answer","text":"Бытовые установки на средней скорости сопоставимы по шуму с холодильником. Основной шум даёт не сам агрегат, а воздух в неправильно подобранных воздуховодах: при заниженном сечении появляется свист."}},{"@type":"Question","name":"Когда поздно закладывать вентиляцию?","acceptedAnswer":{"@type":"Answer","text":"После того как зашиты потолки и стены. До этого момента трассы прокладываются свободно, после — только по месту, коробами или с частичным демонтажем отделки."}}]}</script>
   <meta name="yandex-verification" content="73b1bd7626f79ddd">
   <script>
-    /* Яндекс.Метрика ставит аналитические cookie, а по 152-ФЗ на них нужно
-       согласие до начала сбора. Поэтому счётчик не стартует сам: его
-       запускает kkMetrika() — сразу, если посетитель уже нажал «Принять»,
-       или из окна о cookie (assets/js/main.js?v=2a9d8b5b).
-       Адрес загрузчика обязательно с ?id=<номер>: без него библиотека
-       грузится, но счётчик не инициализируется. */
+    /* Яндекс.Метрика запускается сразу в <head> с первых секунд визита,
+       чтобы не терять трафик и цели до взаимодействия с окном о cookie.
+       Если посетитель явно выбрал «Отказаться» (kk-cookie-v2 = necessary),
+       счётчик не стартует. Адрес загрузчика обязательно с ?id=<номер>. */
     window.kkMetrika = function () {
       if (window.kkMetrikaOn) return; window.kkMetrikaOn = true;
       (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -43,8 +41,9 @@
       (window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=113852042","ym");
       ym(113852042, "init", { ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true });
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkMetrika(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkMetrika(); } catch (e) { window.kkMetrika(); }
   </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/113852042" style="position:absolute;left:-9999px" alt=""></div></noscript>
   <script>
     window.kkAvito = function () {
       if (document.getElementById('apxl-code')) return;
@@ -60,7 +59,7 @@
       script.src = 'https://ac.avito.ru/tag.js';
       document.head.appendChild(script);
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkAvito(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkAvito(); } catch (e) { window.kkAvito(); }
   </script>
 </head>
 
@@ -566,6 +565,6 @@
     </div>
   </div>
 
-  <script src="/assets/js/main.js?v=2a9d8b5b" defer></script>
+  <script src="/assets/js/main.js?v=e355d97d" defer></script>
 </body>
 </html>

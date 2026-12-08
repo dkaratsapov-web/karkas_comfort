@@ -26,12 +26,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Главная","item":"https://xn--80aa2abbmnbmggrx.xn--p1ai/"},{"@type":"ListItem","position":2,"name":"Политика использования cookie","item":"https://xn--80aa2abbmnbmggrx.xn--p1ai/cookie/"}]}</script>
   <meta name="yandex-verification" content="73b1bd7626f79ddd">
   <script>
-    /* Яндекс.Метрика ставит аналитические cookie, а по 152-ФЗ на них нужно
-       согласие до начала сбора. Поэтому счётчик не стартует сам: его
-       запускает kkMetrika() — сразу, если посетитель уже нажал «Принять»,
-       или из окна о cookie (assets/js/main.js?v=2a9d8b5b).
-       Адрес загрузчика обязательно с ?id=<номер>: без него библиотека
-       грузится, но счётчик не инициализируется. */
+    /* Яндекс.Метрика запускается сразу в <head> с первых секунд визита,
+       чтобы не терять трафик и цели до взаимодействия с окном о cookie.
+       Если посетитель явно выбрал «Отказаться» (kk-cookie-v2 = necessary),
+       счётчик не стартует. Адрес загрузчика обязательно с ?id=<номер>. */
     window.kkMetrika = function () {
       if (window.kkMetrikaOn) return; window.kkMetrikaOn = true;
       (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -41,8 +39,9 @@
       (window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=113852042","ym");
       ym(113852042, "init", { ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true });
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkMetrika(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkMetrika(); } catch (e) { window.kkMetrika(); }
   </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/113852042" style="position:absolute;left:-9999px" alt=""></div></noscript>
   <script>
     window.kkAvito = function () {
       if (document.getElementById('apxl-code')) return;
@@ -58,7 +57,7 @@
       script.src = 'https://ac.avito.ru/tag.js';
       document.head.appendChild(script);
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkAvito(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkAvito(); } catch (e) { window.kkAvito(); }
   </script>
 </head>
 
@@ -160,7 +159,7 @@
 
     <section class="section">
       <div class="container prose">
-        <p class="muted">Редакция от 27 ноября 2026 года.</p>
+        <p class="muted">Редакция от 9 декабря 2026 года.</p>
 
         <p>Cookie — небольшие файлы, которые сайт сохраняет в браузере. Здесь описано, какие из них использует сайт каркаскомфорт.рф ООО «КАРКАС КОМФОРТ» (ИНН 6950240202) и как от них отказаться.</p>
 
@@ -168,15 +167,15 @@
         <p>Нужны, чтобы сайт работал: запоминают ваш выбор в окне о cookie, источник перехода на сайт (чтобы заявка дошла с правильной пометкой) и черновик открытой формы. Хранятся в браузере и на сторонние сервисы не передаются. Отключить их нельзя — без них часть сайта перестанет работать.</p>
 
         <h2>2. Аналитические — Яндекс.Метрика</h2>
-        <p>Включаются, только если вы нажали «Принять» в окне о cookie. Сервис Яндекс.Метрика (ООО «ЯНДЕКС», 119021, г. Москва, ул. Льва Толстого, д. 16) собирает обезличенные сведения о посещении: какие страницы открывали, сколько на них провели, откуда пришли, тип устройства и браузера, IP-адрес, а также запись действий на странице (Вебвизор). Эти сведения нужны, чтобы понимать, какие разделы полезны, и улучшать сайт.</p>
+        <p>Работают при посещении сайта для учёта визитов и анализа удобства страниц (если вы не выбрали «Только необходимые»). Сервис Яндекс.Метрика (ООО «ЯНДЕКС», 119021, г. Москва, ул. Льва Толстого, д. 16) собирает обезличенные сведения о посещении: какие страницы открывали, сколько на них провели, откуда пришли, тип устройства и браузера, IP-адрес, а также запись действий на странице (Вебвизор).</p>
         <p>Данные Метрики обрабатывает ООО «ЯНДЕКС» по своим условиям: <a href="https://yandex.ru/legal/metrica_termsofuse/" target="_blank" rel="noopener">условия использования Яндекс.Метрики</a>.</p>
 
         <h2>3. Рекламная аналитика — пиксель Авито</h2>
-        <p>Пиксель Авито подключается после нажатия «Принять». Он учитывает посещения страниц сайта для оценки эффективности рекламы на Авито.</p>
+        <p>Пиксель Авито работает при посещении сайта (если не выбран отказ «Только необходимые») и учитывает посещения страниц для оценки эффективности рекламы на Авито.</p>
 
         <h2>4. Как отказаться</h2>
         <ul>
-          <li>нажмите «Только необходимые» в окне о cookie — Яндекс.Метрика и пиксель Авито не включатся;</li>
+          <li>нажмите «Только необходимые» в окне о cookie — Яндекс.Метрика и пиксель Авито отключатся;</li>
           <li>уже согласились — <button class="linklike" type="button" data-cookie-reset>измените выбор</button>, окно появится снова;</li>
           <li>удалите cookie в настройках браузера или запретите их сохранение;</li>
           <li>установите <a href="https://yandex.ru/support/metrica/general/opt-out.html" target="_blank" rel="noopener">блокировщик Яндекс.Метрики</a>.</li>
@@ -363,6 +362,6 @@
     </div>
   </div>
 
-  <script src="/assets/js/main.js?v=2a9d8b5b" defer></script>
+  <script src="/assets/js/main.js?v=e355d97d" defer></script>
 </body>
 </html>

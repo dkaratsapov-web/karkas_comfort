@@ -159,8 +159,9 @@ const answer = await Promise.race([
 ok('после отправки пользователь видит однозначный результат', answer === 'ok' || answer === 'error');
 await p.close();
 
-/* 4б. Окно о cookie: при первом визите оно есть, Метрика до согласия
-   не стартует, «Только необходимые» закрывает окно и запоминается. */
+/* 4б. Окно о cookie и мгновенный старт метрик: при первом визите
+   окно показано, Метрика и пиксель Авито сразу схватывают визит без
+   клика; выбор «Только необходимые» запоминается и отключает счётчики. */
 {
   const fresh = await b.newPage({ viewport: { width: 1280, height: 900 } });
   await fresh.route('**/*', (route) => {
@@ -169,19 +170,21 @@ await p.close();
   });
   await fresh.goto(`${B}/`, { waitUntil: 'networkidle' });
   ok('при первом визите показано окно о cookie', await fresh.isVisible('.cookiebar'));
-  ok('Метрика и пиксель Авито не запущены до согласия', await fresh.evaluate(() => !window.kkMetrikaOn && !document.getElementById('apxl-code')));
+  ok('Метрика и пиксель Авито запускаются сразу с первых секунд визита', await fresh.evaluate(() => {
+    const selector = 'script#apxl-code[src="https://ac.avito.ru/tag.js"]';
+    return Boolean(window.kkMetrikaOn) && document.querySelectorAll(selector).length === 1;
+  }));
   await fresh.click('.cookiebar__no');
   await fresh.waitForTimeout(400);
   await fresh.reload({ waitUntil: 'networkidle' });
-  ok('выбор «Только необходимые» запоминается, окно больше не появляется', !(await fresh.isVisible('.cookiebar')) && await fresh.evaluate(() => !window.kkMetrikaOn && !document.getElementById('apxl-code')));
+  ok('выбор «Только необходимые» запоминается и отключает счётчики', !(await fresh.isVisible('.cookiebar')) && await fresh.evaluate(() => !window.kkMetrikaOn && !document.getElementById('apxl-code')));
   ok('документы о данных доступны из подвала', await fresh.evaluate(() => ['/politika/', '/soglasie/', '/cookie/'].every((u) => document.querySelector(`.footer a[href="${u}"]`))));
   await fresh.goto(`${B}/cookie/`, { waitUntil: 'networkidle' });
   await fresh.click('[data-cookie-reset]');
   await fresh.click('.cookiebar__ok');
-  ok('пиксель Авито загружается после согласия', await fresh.evaluate(() => {
-    if (!window.kkAvito) return true;
+  ok('после повторного согласия пиксель Авито и Метрика работают без дублей', await fresh.evaluate(() => {
     const selector = 'script#apxl-code[src="https://ac.avito.ru/tag.js"]';
-    if (document.querySelectorAll(selector).length !== 1) return false;
+    if (!window.kkMetrikaOn || document.querySelectorAll(selector).length !== 1) return false;
     window.kkAvito();
     return document.querySelectorAll(selector).length === 1;
   }));

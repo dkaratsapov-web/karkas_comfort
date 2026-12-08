@@ -28,12 +28,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Почему заказывать дом в Клину у тверского подрядчика выгоднее?","acceptedAnswer":{"@type":"Answer","text":"До Клина всего 85 км от Твери, но при этом у нас нет московских офисных наценок и цепочки субподрядчиков. Вы получаете честную смету от 57 000 ₽/м² за тёплый контур и от 68 000 ₽/м² за вайт бокс с фиксацией цены в договоре."}},{"@type":"Question","name":"Не вырастет ли смета в ходе строительства в Московской области?","acceptedAnswer":{"@type":"Answer","text":"Нет. Стоимость материалов и работ фиксируется в договоре подряда до начала стройки и не меняется, если вы сами не добавляете новые опции."}},{"@type":"Question","name":"Можно ли заказать дом сразу с электрикой, отоплением и водой?","acceptedAnswer":{"@type":"Answer","text":"Да, комплектация «Вайт бокс» (от 68 000 ₽/м²) уже включает разводку электрики, водяного отопления, водоснабжения и черновую отделку, а «Под ключ» (от 80 000 ₽/м²) — полную чистовую отделку."}},{"@type":"Question","name":"Как быстро можно начать стройку после обращения?","acceptedAnswer":{"@type":"Answer","text":"За 1 день считаем предварительную смету, согласовываем проект и выезд на участок в Клинском округе, после чего закрепляем дату выхода бригады в договоре."}}]}</script>
   <meta name="yandex-verification" content="73b1bd7626f79ddd">
   <script>
-    /* Яндекс.Метрика ставит аналитические cookie, а по 152-ФЗ на них нужно
-       согласие до начала сбора. Поэтому счётчик не стартует сам: его
-       запускает kkMetrika() — сразу, если посетитель уже нажал «Принять»,
-       или из окна о cookie (assets/js/main.js?v=2a9d8b5b).
-       Адрес загрузчика обязательно с ?id=<номер>: без него библиотека
-       грузится, но счётчик не инициализируется. */
+    /* Яндекс.Метрика запускается сразу в <head> с первых секунд визита,
+       чтобы не терять трафик и цели до взаимодействия с окном о cookie.
+       Если посетитель явно выбрал «Отказаться» (kk-cookie-v2 = necessary),
+       счётчик не стартует. Адрес загрузчика обязательно с ?id=<номер>. */
     window.kkMetrika = function () {
       if (window.kkMetrikaOn) return; window.kkMetrikaOn = true;
       (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -43,8 +41,9 @@
       (window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=113852042","ym");
       ym(113852042, "init", { ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true });
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkMetrika(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkMetrika(); } catch (e) { window.kkMetrika(); }
   </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/113852042" style="position:absolute;left:-9999px" alt=""></div></noscript>
   <script>
     window.kkAvito = function () {
       if (document.getElementById('apxl-code')) return;
@@ -60,7 +59,7 @@
       script.src = 'https://ac.avito.ru/tag.js';
       document.head.appendChild(script);
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkAvito(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkAvito(); } catch (e) { window.kkAvito(); }
   </script>
 </head>
 
@@ -562,6 +561,6 @@
     </div>
   </div>
 
-  <script src="/assets/js/main.js?v=2a9d8b5b" defer></script>
+  <script src="/assets/js/main.js?v=e355d97d" defer></script>
 </body>
 </html>

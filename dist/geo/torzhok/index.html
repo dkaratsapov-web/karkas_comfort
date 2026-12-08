@@ -28,12 +28,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Сколько времени занимает строительство дома в Торжокском районе?","acceptedAnswer":{"@type":"Answer","text":"Дом площадью до 90 м² строим за 1,5–2 месяца, от 90 до 150 м² — за 2–3 месяца. Точные сроки по этапам закрепляются в договоре подряда."}},{"@type":"Question","name":"Что входит в базовую цену от 57 000 ₽/м²?","acceptedAnswer":{"@type":"Answer","text":"Комплектация «Тёплый контур» включает работы и материалы: фундамент, обвязку, силовой каркас, кровлю, утепление 150/200 мм, мембраны, окна, входную дверь и наружную отделку фасада."}},{"@type":"Question","name":"Можно ли переделать планировку типового проекта под мой участок в Торжке?","acceptedAnswer":{"@type":"Answer","text":"Да, зеркалим проект по сторонам света, переносим вход, добавляем террасу, котельную или второй санузел. Смету пересчитываем до подписания договора."}},{"@type":"Question","name":"Нужно ли вносить всю сумму сразу?","acceptedAnswer":{"@type":"Answer","text":"Нет. Полную предоплату не берём: стоимость разбита на понятные этапы (фундамент, каркас, кровля, контур, инженерия, отделка), оплата проходит по факту сдачи каждого этапа."}}]}</script>
   <meta name="yandex-verification" content="73b1bd7626f79ddd">
   <script>
-    /* Яндекс.Метрика ставит аналитические cookie, а по 152-ФЗ на них нужно
-       согласие до начала сбора. Поэтому счётчик не стартует сам: его
-       запускает kkMetrika() — сразу, если посетитель уже нажал «Принять»,
-       или из окна о cookie (assets/js/main.js?v=2a9d8b5b).
-       Адрес загрузчика обязательно с ?id=<номер>: без него библиотека
-       грузится, но счётчик не инициализируется. */
+    /* Яндекс.Метрика запускается сразу в <head> с первых секунд визита,
+       чтобы не терять трафик и цели до взаимодействия с окном о cookie.
+       Если посетитель явно выбрал «Отказаться» (kk-cookie-v2 = necessary),
+       счётчик не стартует. Адрес загрузчика обязательно с ?id=<номер>. */
     window.kkMetrika = function () {
       if (window.kkMetrikaOn) return; window.kkMetrikaOn = true;
       (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -43,8 +41,9 @@
       (window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=113852042","ym");
       ym(113852042, "init", { ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true });
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkMetrika(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkMetrika(); } catch (e) { window.kkMetrika(); }
   </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/113852042" style="position:absolute;left:-9999px" alt=""></div></noscript>
   <script>
     window.kkAvito = function () {
       if (document.getElementById('apxl-code')) return;
@@ -60,7 +59,7 @@
       script.src = 'https://ac.avito.ru/tag.js';
       document.head.appendChild(script);
     };
-    try { if (localStorage.getItem('kk-cookie-v2') === 'all') window.kkAvito(); } catch (e) {}
+    try { if (localStorage.getItem('kk-cookie-v2') !== 'necessary') window.kkAvito(); } catch (e) { window.kkAvito(); }
   </script>
 </head>
 
@@ -562,6 +561,6 @@
     </div>
   </div>
 
-  <script src="/assets/js/main.js?v=2a9d8b5b" defer></script>
+  <script src="/assets/js/main.js?v=e355d97d" defer></script>
 </body>
 </html>
