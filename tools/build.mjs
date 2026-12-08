@@ -1794,6 +1794,7 @@ ${cta}`;
       telephone: '+7-920-171-69-69',
       areaServed: [g.city, g.district, g.region],
       priceRange: 'от 57 000 ₽/м²',
+      ...(site.vk ? { sameAs: [site.vk] } : {}),
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'ул. Серебряная, 12, офис 31',
