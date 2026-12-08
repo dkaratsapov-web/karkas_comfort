@@ -2,7 +2,30 @@
 set -euo pipefail
 setopt NULL_GLOB
 
-echo "=== 1/4 Настройка Git ==="
+echo "=== 1/4 Настройка SSH (порт 443 против троттлинга) и Git ==="
+mkdir -p "$HOME/.ssh"
+chmod 700 "$HOME/.ssh"
+if ! grep -q "HostName ssh.github.com" "$HOME/.ssh/config" 2>/dev/null; then
+  tmp_cfg="$(mktemp)"
+  cat > "$tmp_cfg" <<'SSHEOF'
+Host github.com
+  HostName ssh.github.com
+  Port 443
+  User git
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_ed25519_github
+  IdentitiesOnly yes
+  ServerAliveInterval 15
+  ServerAliveCountMax 6
+  StrictHostKeyChecking accept-new
+
+SSHEOF
+  [ -f "$HOME/.ssh/config" ] && cat "$HOME/.ssh/config" >> "$tmp_cfg"
+  mv "$tmp_cfg" "$HOME/.ssh/config"
+  chmod 600 "$HOME/.ssh/config"
+fi
+
 git config --global user.name "dkaratsapov-web"
 git config --global user.email "290947225+dkaratsapov-web@users.noreply.github.com"
 git config --global pull.ff only
