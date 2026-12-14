@@ -3,10 +3,10 @@
 > Единый файл передачи контекста между ИИ (Antigravity, Claude Code, Codex, Cursor, Gemini).
 > **Обязательное правило:** начинай каждую сессию с чтения этого файла и обновляй его в конце каждой значимой задачи перед коммитом.
 
-- **Обновлено:** 2026-12-14 (ИИ: Antigravity)
+- **Обновлено:** 2026-12-15 (ИИ: Antigravity)
 - **Репозиторий / ветка по умолчанию:** `dkaratsapov-web/karkas_comfort` / `claude/karkas-comfort-redesign-0zy3xi`
 - **Прочие ветки:** `claude/site-analysis-redesign-tfso59`, `assets/object-02-kurovo-photos`
-- **Последний зафиксированный коммит на GitHub:** `0bc2a2c` (2026-11-27) — «Убедиться, что пиксель запускает сам клик по согласию»
+- **Последний зафиксированный коммит на GitHub:** `97d9ca4` (2026-12-15) — обновление креативов Avito Ads (перед текущим коммитом дизайнерской серии `D1–D4`)
 - **Боевой сайт:** https://каркаскомфорт.рф/ (`xn--80aa2abbmnbmggrx.xn--p1ai`) — статический сайт строительной компании (каркасные дома под ключ: Тверь, Тверская и Московская области)
 
 ## 1. Карта проекта и документация
@@ -44,6 +44,9 @@
 - **Секреты и состояние сервера:** не коммитить и не затирать при деплое `api/config.php`, `api/admin-users.json`, `api/settings.json`, `api/leads.jsonl`, `api/leads-state.json`, `api/leads.csv`.
 
 ## 4. Последние изменения (сверху — свежие)
+- **2026-12-15 (Antigravity, аудит кабинета Avito Ads + дизайнерский пакет коллажей `dom-98-lipovaya`):**
+  - Проведён полный аудит живого кабинета Avito Ads (`accountId: 798418248`) через API + скриншоты интерфейса (`docs/avito/avito-ads-cabinet-audit-2026-12-15.md`). Ключи хранятся строго вне репо (`/home/agywork/.config/avito-ads/env`).
+  - С помощью скилла `high-end-visual-design`, креативного агента `avito-ads-creative` и QA-аудита `avito-ads-strategist` собран и проверен глазами дизайнерский пакет коллажей для Click-in на объявление `8466572874` («Липовая-85», 98 м², 6 сот. ИЖС): 4 непохожие концепции (`D1-chertezh`, `D2-zhurnal`, `D3-grafit`, `D4-hvoya`) × 3 пропорции (`4:5`, `4:3`, `1:1`) = 12 файлов `baseline JPEG` (181–226 КБ, площадь текста+лого 2.77%–4.62%, clip=0, overlap=0), тексты в лимитах ≤30/≤45 и дисклеймер ФЗ-38 (`docs/avito/kreativy/dom-98-lipovaya/README.md`, скрипт `docs/avito/scripts/make-dom98-designer.mjs`).
 - **2026-12-14 (Antigravity, полная готовность сайта под Avito Ads):**
   - В `tools/build.mjs` добавлен `data-avito-pixel="5460529"` на `<body>`; в `assets/js/main.js` подключена отправка 11 JS-событий Счётчика Авито (`window._apxl.sendEvent({ type: 'reachGoal', goalName, counterId: 5460529 })` в точном проверенном формате `ac.avito.ru/tag.js`): `lead`, `quiz_open`, `quiz_start` (шаг 2 квиза), `quiz_done`, `phone_click`, `max_click`, `vk_click`, `lead_modal_open`, `video_play`, `project_view` (на `/proekty/*` и `/obekty/*`), `geo_view` (на `/geo/*`).
   - Усилен `visitSource()` в `assets/js/main.js`: свежий рекламный переход (`utm_source`, `yclid`, `gclid`) теперь перезаписывает старый прямой заход, метки дублируются в `localStorage` на 30 дней и прокидывается `_av_uid` (`av_uid`).
