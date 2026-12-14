@@ -3,7 +3,7 @@
 > Единый файл передачи контекста между ИИ (Antigravity, Claude Code, Codex, Cursor, Gemini).
 > **Обязательное правило:** начинай каждую сессию с чтения этого файла и обновляй его в конце каждой значимой задачи перед коммитом.
 
-- **Обновлено:** 2026-12-08 (ИИ: Antigravity)
+- **Обновлено:** 2026-12-14 (ИИ: Antigravity)
 - **Репозиторий / ветка по умолчанию:** `dkaratsapov-web/karkas_comfort` / `claude/karkas-comfort-redesign-0zy3xi`
 - **Прочие ветки:** `claude/site-analysis-redesign-tfso59`, `assets/object-02-kurovo-photos`
 - **Последний зафиксированный коммит на GitHub:** `0bc2a2c` (2026-11-27) — «Убедиться, что пиксель запускает сам клик по согласию»
@@ -44,6 +44,11 @@
 - **Секреты и состояние сервера:** не коммитить и не затирать при деплое `api/config.php`, `api/admin-users.json`, `api/settings.json`, `api/leads.jsonl`, `api/leads-state.json`, `api/leads.csv`.
 
 ## 4. Последние изменения (сверху — свежие)
+- **2026-12-14 (Antigravity, полная готовность сайта под Avito Ads):**
+  - В `tools/build.mjs` добавлен `data-avito-pixel="5460529"` на `<body>`; в `assets/js/main.js` подключена отправка 11 JS-событий Счётчика Авито (`window._apxl.sendEvent({ type: 'reachGoal', goalName, counterId: 5460529 })` в точном проверенном формате `ac.avito.ru/tag.js`): `lead`, `quiz_open`, `quiz_start` (шаг 2 квиза), `quiz_done`, `phone_click`, `max_click`, `vk_click`, `lead_modal_open`, `video_play`, `project_view` (на `/proekty/*` и `/obekty/*`), `geo_view` (на `/geo/*`).
+  - Усилен `visitSource()` в `assets/js/main.js`: свежий рекламный переход (`utm_source`, `yclid`, `gclid`) теперь перезаписывает старый прямой заход, метки дублируются в `localStorage` на 30 дней и прокидывается `_av_uid` (`av_uid`).
+  - В `server/api/lead.php` добавлено распознавание `avito_ads` / `avito-ads` как «Авито Реклама» (отдельно от «Авито» / Avito Pro) и сохранение `av_uid` в `leads.jsonl` и CRM webhook.
+  - В `tools/check.mjs` добавлены автотесты отправки целей `_apxl` и сохранения UTM Avito Ads; подготовлены стратегия и 10-слайдовая PDF-презентация (`docs/avito/avito-ads-strategy-karkas-2026-12.pdf`, `docs/avito/avito-ads-strategy-karkas.md`, `tools/gen-avito-ads-presentation.mjs`).
 - **2026-12-09 (Antigravity, подключение ВК):** добавлена официальная ссылка ВКонтакте `https://vk.ru/karkascomfortsk` в `src/data/site.json` (активирована в шапке, мобильном меню, подвале всех 78 страниц, на `/kontakty/` и в `sameAs` микроразметки `GeneralContractor`).
 - **2026-12-09 (Antigravity, мгновенный старт метрик, `c02e2db` — задеплоено на VPS):** по задаче владельца Яндекс.Метрика (`113852042`, + `<noscript>`) и пиксель Авито (`5460529`) переведены на мгновенный запуск в `<head>` с первых секунд визита без ожидания клика по cookie-баннеру (`tools/build.mjs`), сохранена честная кнопка отказа «Только необходимые», синхронизированы `assets/js/main.js`, `src/pages/cookie.html` и автотест `tools/check.mjs`.
 - **2026-12-09 (Antigravity, Спринт 3, `2a126f4` — 8 региональных гео-страниц + правки hero):**

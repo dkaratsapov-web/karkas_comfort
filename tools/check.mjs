@@ -188,6 +188,22 @@ await p.close();
     window.kkAvito();
     return document.querySelectorAll(selector).length === 1;
   }));
+  await fresh.goto(`${B}/proekty/grishkino/?utm_source=avito_ads&utm_medium=cpc&utm_campaign=101&utm_term=202&utm_content=303`, { waitUntil: 'networkidle' });
+  ok('Счётчик Авито шлёт reachGoal (project_view) и сохраняет UTM Avito Ads', await fresh.evaluate(() => {
+    const q = (window._apxl && window._apxl.q) || [];
+    const hasView = q.some((row) => row && row[0] && row[0].type === 'reachGoal' && row[0].goalName === 'project_view' && row[0].counterId === 5460529);
+    let src = null;
+    try { src = JSON.parse(sessionStorage.getItem('kk-source') || 'null'); } catch {}
+    return hasView && src && src.utm_source === 'avito_ads' && src.utm_campaign === '101' && src.utm_term === '202' && src.utm_content === '303';
+  }));
+  await fresh.click('.calcdock[data-quiz-open]');
+  await fresh.waitForTimeout(200);
+  await fresh.click('[data-quiz-next]');
+  ok('квиз отправляет в Счётчик Авито цели quiz_open и quiz_start', await fresh.evaluate(() => {
+    const q = (window._apxl && window._apxl.q) || [];
+    const goals = q.map((row) => row && row[0] && row[0].type === 'reachGoal' ? row[0].goalName : '');
+    return goals.includes('quiz_open') && goals.includes('quiz_start');
+  }));
   await fresh.close();
 }
 

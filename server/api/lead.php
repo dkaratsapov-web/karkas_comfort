@@ -118,6 +118,7 @@ function source_label(array $utm, string $referrer): string
         'yandex-direct' => 'Яндекс Директ', 'yandex' => 'Яндекс',
         'google-ads' => 'Google Ads', 'google' => 'Google',
         'vk' => 'ВКонтакте', 'telegram' => 'Telegram', 'max' => 'MAX',
+        'avito_ads' => 'Авито Реклама', 'avito-ads' => 'Авито Реклама',
         'avito' => 'Авито', 'instagram' => 'Instagram',
     ];
     $src = (string) ($utm['utm_source'] ?? '');
@@ -207,6 +208,7 @@ $landing  = $clean($data['landing'] ?? '', 200);
 $yclid    = preg_replace('/[^A-Za-z0-9._-]/', '', $clean($data['yclid'] ?? '', 120)) ?? '';
 $gclid    = preg_replace('/[^A-Za-z0-9._-]/', '', $clean($data['gclid'] ?? '', 120)) ?? '';
 $ym_uid   = preg_replace('/\D+/', '', $clean($data['ym_uid'] ?? '', 40)) ?? '';
+$av_uid   = preg_replace('/[^A-Za-z0-9._-]/', '', $clean($data['av_uid'] ?? '', 80)) ?? '';
 $device   = device_from_ua((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
 $place    = place_by_ip($ip);
 $source   = source_label($utm, $referrer);
@@ -427,6 +429,7 @@ if (!empty($config['crm_webhook'])) {
         'yclid'   => $yclid,
         'gclid'   => $gclid,
         'ym_uid'  => $ym_uid,
+        'av_uid'  => $av_uid,
     ];
     $payload = [];
     foreach (($config['crm_fields'] ?? []) as $crmField => $leadField) {
@@ -472,6 +475,7 @@ $record  = [
     'yclid'   => $yclid,
     'gclid'   => $gclid,
     'ym_uid'  => $ym_uid,
+    'av_uid'  => $av_uid,
     'consent' => $consent_note,   // какое согласие дано и когда (время — в 'at')
     'test'    => !empty($data['test']),
     'sent'    => ['mail' => $sent, 'telegram' => $telegram, 'max' => $max, 'crm' => $crm],

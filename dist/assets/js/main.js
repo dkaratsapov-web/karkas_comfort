@@ -114,20 +114,45 @@
   tabs();
 
   /* ---------- события аналитики ----------
-     Работает и с Яндекс.Метрикой, и с Google Analytics, и без них.
-     Номер счётчика Метрики берётся из data-metrika у <body>. */
+     Работает с Яндекс.Метрикой, Счётчиком Авито Рекламы (_apxl),
+     Google Analytics и dataLayer. Номера счётчиков берутся из
+     data-metrika и data-avito-pixel у <body>. */
+  const AVITO_GOALS = {
+    lead_sent: 'lead',
+    quiz_open: 'quiz_open',
+    quiz_start: 'quiz_start',
+    quiz_done: 'quiz_done',
+    call_click: 'phone_click',
+    max_click: 'max_click',
+    vk_click: 'vk_click',
+    lead_modal_open: 'lead_modal_open',
+    video_play: 'video_play',
+    project_view: 'project_view',
+    geo_view: 'geo_view',
+  };
+  const sendAvitoGoal = (goalName) => {
+    if (!goalName) return;
+    const px = window._apxl;
+    if (!px || typeof px.sendEvent !== 'function') return;
+    const payload = { type: 'reachGoal', goalName };
+    const avId = Number(document.body.dataset.avitoPixel || 0);
+    if (avId) payload.counterId = avId;
+    try { px.sendEvent(payload); } catch { /* счётчик отключён */ }
+  };
   const track = (name, params) => {
     const id = document.body.dataset.metrika;
     if (id && typeof window[`ym`] === 'function') window.ym(Number(id), 'reachGoal', name, params);
+    const avGoal = AVITO_GOALS[name];
+    if (avGoal) sendAvitoGoal(avGoal);
     if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
     if (Array.isArray(window.dataLayer)) window.dataLayer.push({ event: name, ...(params || {}) });
   };
   document.addEventListener('click', (e) => {
-    const call = e.target.closest('[data-lead-call]');
+    const call = e.target.closest('[data-lead-call], a[href^="tel:"]');
     if (call) track('call_click', { page: location.pathname });
 
-    /* У каждого мессенджера своя цель: в Метрике сразу видно, куда
-       люди пишут охотнее. Общая messenger_click остаётся — по ней
+    /* У каждого мессенджера своя цель: в Метрике и Авито Рекламе сразу видно,
+       куда люди пишут охотнее. Общая messenger_click остаётся — по ней
        считают обращения в мессенджеры целиком. */
     const msg = e.target.closest('[data-lead-messenger]');
     if (msg) {
@@ -137,6 +162,13 @@
       if (goal) track(goal, { page: location.pathname });
     }
   });
+
+  /* События просмотра ключевых посадочных страниц для ретаргетинга Avito Ads */
+  (() => {
+    const p = location.pathname;
+    if (/^\/(proekty|obekty)\/.+/.test(p)) track('project_view', { page: p });
+    else if (/^\/geo\/.+/.test(p)) track('geo_view', { page: p });
+  })();
 
   heroSlider();
   /* Лента роликов на телефоне: по одному ролику на экран и кнопки
@@ -294,34 +326,57 @@ function readCookie(name) {
 
 function visitSource() {
   const KEY = 'kk-source';
+  const LAST_KEY = 'kk-source-last';
+  const TTL_MS = 30 * 24 * 60 * 60 * 1000;
   let saved = null;
   try { saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
 
   const q = new URLSearchParams(location.search);
-  if (!saved) {
-    const utm = {};
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
-      const v = (q.get(k) || '').slice(0, 120);
-      if (v) utm[k] = v;
-    });
-    const yclid = (q.get('yclid') || '').slice(0, 120);
-    const gclid = (q.get('gclid') || '').slice(0, 120);
-    if (yclid) utm.yclid = yclid;
-    if (gclid) utm.gclid = gclid;
-    /* Яндекс.Директ и Google Ads подставляют свою метку, когда utm нет */
-    if (!utm.utm_source && yclid) utm.utm_source = 'yandex-direct';
-    if (!utm.utm_source && gclid) utm.utm_source = 'google-ads';
-    saved = Object.assign(utm, {
+  const incoming = {};
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
+    const v = (q.get(k) || '').slice(0, 120);
+    if (v) incoming[k] = v;
+  });
+  const yclid = (q.get('yclid') || '').slice(0, 120);
+  const gclid = (q.get('gclid') || '').slice(0, 120);
+  if (yclid) incoming.yclid = yclid;
+  if (gclid) incoming.gclid = gclid;
+  /* Яндекс.Директ и Google Ads подставляют свою метку, когда utm нет */
+  if (!incoming.utm_source && yclid) incoming.utm_source = 'yandex-direct';
+  if (!incoming.utm_source && gclid) incoming.utm_source = 'google-ads';
+  const hasIncomingAds = Object.keys(incoming).length > 0;
+
+  if (hasIncomingAds) {
+    /* Свежий переход с рекламы всегда перезаписывает старый прямой заход */
+    saved = Object.assign(incoming, {
       referrer: (document.referrer || '').slice(0, 200),
       landing: (location.pathname + location.search).slice(0, 200),
     });
     try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* приватный режим */ }
+    try { localStorage.setItem(LAST_KEY, JSON.stringify({ at: Date.now(), data: saved })); } catch (e) { /* приватный режим */ }
+  } else if (!saved) {
+    /* Если в текущей сессии меток нет, пробуем восстановить рекламный источник за 30 дней */
+    let restored = null;
+    try {
+      const box = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+      if (box && box.data && (Date.now() - Number(box.at || 0)) < TTL_MS) restored = box.data;
+    } catch (e) { restored = null; }
+    saved = restored || {
+      referrer: (document.referrer || '').slice(0, 200),
+      landing: (location.pathname + location.search).slice(0, 200),
+    };
+    try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* приватный режим */ }
   }
-  /* ClientID Яндекс.Метрики читаем каждый раз перед отправкой: посетитель
-     мог принять cookie-баннер уже после входа на первую страницу. */
+  /* ClientID Яндекс.Метрики и Счётчика Авито читаем каждый раз перед отправкой */
+  const out = Object.assign({}, saved);
   const ymUid = readCookie('_ym_uid').replace(/[^\d]/g, '').slice(0, 40);
-  return ymUid ? Object.assign({}, saved, { ym_uid: ymUid }) : Object.assign({}, saved);
+  const avUid = readCookie('_av_uid').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 80);
+  if (ymUid) out.ym_uid = ymUid;
+  if (avUid) out.av_uid = avUid;
+  return out;
 }
+/* Сохраняем рекламные метки сразу при заходе на любую страницу, даже если форму откроют позже */
+visitSource();
 
 /* Отдельная страница «Спасибо»: по ней в Метрике считаются заявки.
    Событие reachGoal засчитывается не всегда — человек закрывает
@@ -997,7 +1052,12 @@ function heroSlider() {
       track('quiz_done', { page: location.pathname, area: state.area, tier: r.tier.id });
     };
 
+    let quizStarted = false;
     $('[data-quiz-next]', quiz).addEventListener('click', () => {
+      if (step === 0 && !quizStarted) {
+        quizStarted = true;
+        track('quiz_start', { page: location.pathname, area: state.area });
+      }
       if (step < total - 1) show(step + 1); else finish();
     });
     $('[data-quiz-back]', quiz).addEventListener('click', () => { if (step > 0) show(step - 1); });
