@@ -29,6 +29,7 @@
 - **Маркетинговый аудит (по запросу):** `npm run review:marketing` + агент `marketing-reviewer`
 - **Выкладка на боевой сайт:** `npm run publish:site` (запускает `build`, `verify`, пушит рабочую ветку и перематывает `claude/karkas-comfort-redesign-0zy3xi` без force push; затем GitHub Actions «Проверка сайта» ~4 мин → «Deploy to VPS» ~4 мин)
 - **Playwright в облачной среде:** если заданы `PW_MODULE` и `PW_CHROME` — не сбрасывать
+- **Быстрый генератор пакетов Avito Ads (4 ресайза за ~9 сек):** `docs/avito/scripts/gen-dom.sh --config <dom.json>` (или `--stdin`, поддержка `--only 4x5,8x3` и контакт-листа `--sheet /tmp/<slug>-sheet.jpg`). На потоке субагентов не запускаем — всё в 1 проход.
 
 ## 3. Ключевые решения и строгие запреты
 - **Дизайн-система «Чертёж»:** холодная чертёжная бумага, графит, золото знака, размерная линия, локальный шрифт `Onest`. Без внешних CDN и сторонних фреймворков.
