@@ -185,30 +185,44 @@ function buildD1(tag, W, H, P) {
     .dim-rule::before { left: 0; } .dim-rule::after { right: 0; }
     .dim-txt { font-size: 13px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: #5C4626; }
     .stamp {
-      display: flex; border: 1px solid rgba(22,26,24,0.22); background: rgba(250,248,244,0.88);
+      display: grid; grid-template-columns: repeat(4, auto);
+      border: 1.5px solid rgba(22,26,24,0.26);
+      background: #FAF8F4;
+      box-shadow: 0 6px 18px rgba(22,26,24,0.06);
       flex-shrink: 0;
     }
-    .stamp-cell { padding: 9px 15px; border-right: 1px solid rgba(22,26,24,0.16); }
+    .stamp-cell {
+      padding: 12px 18px;
+      border-right: 1px solid rgba(22,26,24,0.16);
+      display: flex; flex-direction: column; justify-content: center;
+    }
     .stamp-cell:last-child { border-right: none; }
-    .stamp-k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #5D645F; margin-bottom: 2px; }
-    .stamp-v { font-size: 18px; font-weight: 700; color: #14171A; letter-spacing: -0.02em; white-space: nowrap; }
+    .stamp-k {
+      font-size: 11.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #545C56; margin-bottom: 4px; white-space: nowrap;
+    }
+    .stamp-v {
+      font-size: 23px; font-weight: 700; color: #14171A;
+      letter-spacing: -0.025em; line-height: 1.05; white-space: nowrap;
+    }
     .stamp-v.gold { color: #9C6819; }
   `;
 
   if (is43) {
-    // 1080×810: слева — 2 полных широких фасада (главный с террасой + ракурс со входа), справа — крупная цветная планировка с чертёжным полем
+    // 1080×810: сверху только чистый логотип, слева — 2 широких фасада, справа — планировка,
+    // снизу — цена 7,7 млн ₽ и 4 крупных УТП-таба (Участок, Сети, Спален, Терраса)
     return wrap(W, H, `
       ${paperCss}
       .shell {
         position: relative; z-index: 1; width: 100%; height: 100%;
-        padding: 28px 36px 26px;
+        padding: 26px 36px 26px;
         display: flex; flex-direction: column; justify-content: space-between;
       }
-      .topbar { height: 40px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-      .logo { width: 170px; height: auto; }
+      .topbar { height: 42px; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
+      .logo { width: 178px; height: auto; }
 
       .grid {
-        height: 586px; margin: 14px 0 14px;
+        height: 568px; margin: 12px 0 14px;
         display: grid; grid-template-columns: 1.30fr 1fr; gap: 14px;
         min-height: 0;
       }
@@ -223,30 +237,28 @@ function buildD1(tag, W, H, P) {
       .plan-meta {
         border-top: 1px solid rgba(22,26,24,0.12); padding-top: 10px; margin-top: 8px;
         display: flex; justify-content: space-between; align-items: center;
-        font-size: 12.5px; font-weight: 600; color: #4A514C;
+        font-size: 13px; font-weight: 600; color: #4A514C;
       }
       .plan-meta b { color: #14171A; }
 
       .footer {
-        height: 82px; flex-shrink: 0;
-        border-top: 1px solid rgba(22,26,24,0.16); padding-top: 12px;
-        display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        flex-shrink: 0;
+        border-top: 1px solid rgba(22,26,24,0.16); padding-top: 14px;
+        display: flex; align-items: center; justify-content: space-between; gap: 18px;
       }
       .headline {
         font-size: 35px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
       }
       .headline span { color: #9C6819; }
-      .sub { margin-top: 5px; font-size: 15px; font-weight: 500; color: #4A514C; }
+      .sub { margin-top: 6px; font-size: 15.5px; font-weight: 500; color: #4A514C; }
+      .stamp-cell { padding: 13px 20px; }
+      .stamp-v { font-size: 24px; }
     `, `
       <div class="grain"></div>
       <div class="frame-outer"></div>
       <div class="shell">
         <div class="topbar">
           <img class="logo" data-measure="logo" src="${LOGO_DARK_URI}" alt="">
-          <div class="dim-line">
-            <div class="dim-rule"></div>
-            <div class="dim-txt" data-measure="text">Готовый дом 2025 · Неготино</div>
-          </div>
         </div>
         <div class="grid">
           <div class="col-l">
@@ -263,10 +275,18 @@ function buildD1(tag, W, H, P) {
         </div>
         <div class="footer">
           <div>
-            <div class="headline" data-measure="text">104,3 м² и 7 сот. — <span>7,7 млн ₽</span></div>
-            <div class="sub" data-measure="text">Участок ИЖС и сети в цене · 9 км до Твери</div>
+            <div class="headline" data-measure="text">Дом 104,3 м² —<br><span>7,7 млн ₽</span></div>
+            <div class="sub" data-measure="text">Неготино · 9 км до Твери</div>
           </div>
           <div class="stamp">
+            <div class="stamp-cell">
+              <div class="stamp-k" data-measure="text">Участок</div>
+              <div class="stamp-v gold" data-measure="text">7 сот. ИЖС</div>
+            </div>
+            <div class="stamp-cell">
+              <div class="stamp-k" data-measure="text">Сети</div>
+              <div class="stamp-v" data-measure="text">в цене</div>
+            </div>
             <div class="stamp-cell">
               <div class="stamp-k" data-measure="text">Спален</div>
               <div class="stamp-v" data-measure="text">3</div>
@@ -275,10 +295,6 @@ function buildD1(tag, W, H, P) {
               <div class="stamp-k" data-measure="text">Терраса</div>
               <div class="stamp-v" data-measure="text">15 м²</div>
             </div>
-            <div class="stamp-cell">
-              <div class="stamp-k" data-measure="text">Участок</div>
-              <div class="stamp-v gold" data-measure="text">7 сот.</div>
-            </div>
           </div>
         </div>
       </div>
@@ -286,19 +302,19 @@ function buildD1(tag, W, H, P) {
   }
 
   // 4:5 (900×1125) & 1:1 (944×944)
-  const gridH = is11 ? 656 : 828;
+  const gridH = is11 ? 644 : 814;
   return wrap(W, H, `
     ${paperCss}
     .shell {
       position: relative; z-index: 1; width: 100%; height: 100%;
-      padding: ${is11 ? '28px 36px 26px' : '32px 38px 30px'};
+      padding: ${is11 ? '26px 34px 26px' : '30px 36px 28px'};
       display: flex; flex-direction: column; justify-content: space-between;
     }
-    .topbar { height: 40px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-    .logo { width: 170px; height: auto; }
+    .topbar { height: 42px; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
+    .logo { width: 178px; height: auto; }
 
     .collage {
-      height: ${gridH}px; margin: 14px 0 16px;
+      height: ${gridH}px; margin: 12px 0 14px;
       display: grid; grid-template-rows: ${is11 ? '1.38fr 1fr' : '1.36fr 1fr'}; gap: 14px;
       min-height: 0;
     }
@@ -312,20 +328,20 @@ function buildD1(tag, W, H, P) {
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
     .headline {
-      font-size: ${is11 ? 33 : 37}px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
+      font-size: ${is11 ? 33 : 35}px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
+      white-space: nowrap;
     }
     .headline span { color: #9C6819; }
-    .sub { margin-top: 6px; font-size: ${is11 ? 15 : 16}px; font-weight: 500; color: #4A514C; }
+    .sub { margin-top: 6px; font-size: ${is11 ? 15 : 15.5}px; font-weight: 500; color: #4A514C; }
+    .stamp-cell { padding: ${is11 ? '12px 16px' : '13px 16px'}; }
+    .stamp-k { font-size: ${is11 ? 11.5 : 11.5}px; }
+    .stamp-v { font-size: ${is11 ? 23 : 23}px; }
   `, `
     <div class="grain"></div>
     <div class="frame-outer"></div>
     <div class="shell">
       <div class="topbar">
         <img class="logo" data-measure="logo" src="${LOGO_DARK_URI}" alt="">
-        <div class="dim-line">
-          <div class="dim-rule"></div>
-          <div class="dim-txt" data-measure="text">Неготино · Дом 2025</div>
-        </div>
       </div>
       <div class="collage">
         <div class="bezel main" data-photo><div class="pic-inner"><img src="${is11 ? P.facadeWide : P.facade}" alt=""></div></div>
@@ -337,9 +353,17 @@ function buildD1(tag, W, H, P) {
       <div class="footer">
         <div>
           <div class="headline" data-measure="text">Дом 104,3 м² —<br><span>7,7 млн ₽</span></div>
-          <div class="sub" data-measure="text">С участком 7 сот. и сетями · 9 км до Твери</div>
+          <div class="sub" data-measure="text">Неготино · 9 км до Твери</div>
         </div>
         <div class="stamp">
+          <div class="stamp-cell">
+            <div class="stamp-k" data-measure="text">Участок</div>
+            <div class="stamp-v gold" data-measure="text">7 сот.</div>
+          </div>
+          <div class="stamp-cell">
+            <div class="stamp-k" data-measure="text">Сети</div>
+            <div class="stamp-v" data-measure="text">в цене</div>
+          </div>
           <div class="stamp-cell">
             <div class="stamp-k" data-measure="text">Спален</div>
             <div class="stamp-v" data-measure="text">3</div>
