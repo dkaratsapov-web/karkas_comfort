@@ -17,7 +17,7 @@ const sharp = require(path.join(ROOT, 'node_modules/sharp'));
 const { chromium } = require('playwright');
 
 const RAW_DIR = '/home/agywork/.gemini/antigravity/brain/3c7367c4-8f28-4e9d-be73-90ce364f079a/.user_uploaded';
-const OUT_DIR = path.join(ROOT, 'docs/avito/kreativy/dom-104-negotino-4890');
+const OUT_DIR = path.join(ROOT, 'docs/avito/kreativy/dom-104-4890');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const FONT_B64 = fs.readFileSync(path.join(ROOT, 'assets/fonts/onest-wght.woff2')).toString('base64');
@@ -479,7 +479,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const results = [];
   for (const [tag, W, H] of SIZES) {
-    const name = `D1-chertezh-${tag}.jpg`;
+    const name = `dom-104-4890-${tag}.jpg`;
     const outPath = path.join(OUT_DIR, name);
     const html = buildChertezh(tag, W, H, photos);
 
