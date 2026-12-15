@@ -224,8 +224,8 @@ function buildChertezh(tag, W, H, P) {
           </div>
           <div class="stamp">
             <div class="stamp-cell">
-              <div class="stamp-k" data-measure="text">Участок</div>
-              <div class="stamp-v gold" data-measure="text">6 сот. ИЖС</div>
+              <div class="stamp-k" data-measure="text">Срок</div>
+              <div class="stamp-v gold" data-measure="text">30 дней</div>
             </div>
             <div class="stamp-cell">
               <div class="stamp-k" data-measure="text">Тёплый</div>
@@ -302,8 +302,8 @@ function buildChertezh(tag, W, H, P) {
           </div>
           <div class="stamp">
             <div class="stamp-cell">
-              <div class="stamp-k" data-measure="text">Участок</div>
-              <div class="stamp-v gold" data-measure="text">6 сот. ИЖС</div>
+              <div class="stamp-k" data-measure="text">Срок</div>
+              <div class="stamp-v gold" data-measure="text">30 дней</div>
             </div>
             <div class="stamp-cell">
               <div class="stamp-k" data-measure="text">Тёплый</div>
@@ -379,8 +379,8 @@ function buildChertezh(tag, W, H, P) {
         </div>
         <div class="stamp">
           <div class="stamp-cell">
-            <div class="stamp-k" data-measure="text">Участок</div>
-            <div class="stamp-v gold" data-measure="text">6 сот.</div>
+            <div class="stamp-k" data-measure="text">Срок</div>
+            <div class="stamp-v gold" data-measure="text">30 дней</div>
           </div>
           <div class="stamp-cell">
             <div class="stamp-k" data-measure="text">Тёплый</div>
