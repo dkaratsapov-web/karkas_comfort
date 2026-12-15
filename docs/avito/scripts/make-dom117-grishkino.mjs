@@ -160,25 +160,25 @@ function buildChertezh(tag, W, H, P) {
       min-width: 0; min-height: 0; overflow: hidden;
     }
     .stamp {
-      display: grid; grid-template-columns: repeat(4, auto);
-      border: 1.5px solid rgba(22,26,24,0.26);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border: 1.5px solid rgba(22,26,24,0.28);
       background: #FAF8F4;
-      box-shadow: 0 6px 18px rgba(22,26,24,0.06);
-      flex-shrink: 0;
+      box-shadow: 0 8px 22px rgba(22,26,24,0.07);
+      flex: 1; min-width: 0;
     }
     .stamp-cell {
-      padding: 12px 16px;
+      padding: 16px 14px;
       border-right: 1px solid rgba(22,26,24,0.16);
       display: flex; flex-direction: column; justify-content: center;
     }
     .stamp-cell:last-child { border-right: none; }
     .stamp-k {
-      font-size: 11.5px; font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.08em; color: #545C56; margin-bottom: 4px; white-space: nowrap;
+      font-size: 13px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: #545C56; margin-bottom: 6px; white-space: nowrap;
     }
     .stamp-v {
-      font-size: 22.5px; font-weight: 700; color: #14171A;
-      letter-spacing: -0.025em; line-height: 1.05; white-space: nowrap;
+      font-size: 27px; font-weight: 700; color: #14171A;
+      letter-spacing: -0.025em; line-height: 1.04; white-space: nowrap;
     }
     .stamp-v.gold { color: #9C6819; }
   `;
@@ -189,35 +189,35 @@ function buildChertezh(tag, W, H, P) {
       .shell {
         position: relative; z-index: 1; width: 100%; height: 100%;
         padding: 32px 38px;
-        display: grid; grid-template-columns: 455px 1.22fr 1fr; gap: 20px;
+        display: grid; grid-template-columns: 470px 1.20fr 1fr; gap: 20px;
       }
       .info {
         display: flex; flex-direction: column; justify-content: space-between;
         padding-right: 4px; min-width: 0; min-height: 0;
       }
-      .logo { width: 186px; height: auto; }
-      .mid-copy { margin: 12px 0; }
+      .logo { width: 188px; height: auto; }
+      .mid-copy { margin: 10px 0; }
       .headline {
-        font-size: 38px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
+        font-size: 42px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
       }
       .headline span { color: #9C6819; }
-      .sub { margin-top: 8px; font-size: 16.5px; font-weight: 500; color: #4A514C; }
 
       .stamp {
+        flex: none;
         display: grid; grid-template-columns: 1fr 1fr;
-        border: 1.5px solid rgba(22,26,24,0.26);
+        border: 1.5px solid rgba(22,26,24,0.28);
         background: #FAF8F4;
-        box-shadow: 0 6px 18px rgba(22,26,24,0.06);
+        box-shadow: 0 8px 22px rgba(22,26,24,0.07);
       }
       .stamp-cell {
-        padding: 13px 18px;
+        padding: 18px 20px;
         border-right: 1px solid rgba(22,26,24,0.16);
         border-bottom: 1px solid rgba(22,26,24,0.16);
       }
       .stamp-cell:nth-child(2n) { border-right: none; }
       .stamp-cell:nth-last-child(-n+2) { border-bottom: none; }
-      .stamp-k { font-size: 11.5px; margin-bottom: 4px; }
-      .stamp-v { font-size: 24px; }
+      .stamp-k { font-size: 13px; margin-bottom: 6px; }
+      .stamp-v { font-size: 29px; }
 
       .main img { object-position: 50% 48%; }
       .plan-card {
@@ -238,7 +238,6 @@ function buildChertezh(tag, W, H, P) {
           <img class="logo" data-measure="logo" src="${LOGO_DARK_URI}" alt="">
           <div class="mid-copy">
             <div class="headline" data-measure="text">Дом 117 м² —<br><span>8 199 000 ₽</span></div>
-            <div class="sub" data-measure="text">Гришкино · 14 км до Твери</div>
           </div>
           <div class="stamp">
             <div class="stamp-cell">
@@ -250,8 +249,8 @@ function buildChertezh(tag, W, H, P) {
               <div class="stamp-v" data-measure="text">в цене</div>
             </div>
             <div class="stamp-cell">
-              <div class="stamp-k" data-measure="text">Планировка</div>
-              <div class="stamp-v" data-measure="text">3 сп. · 2 с/у</div>
+              <div class="stamp-k" data-measure="text">Спален</div>
+              <div class="stamp-v" data-measure="text">3 · 2 с/у</div>
             </div>
             <div class="stamp-cell">
               <div class="stamp-k" data-measure="text">Терраса</div>
@@ -283,7 +282,7 @@ function buildChertezh(tag, W, H, P) {
       .logo { width: 178px; height: auto; }
 
       .grid {
-        height: 568px; margin: 12px 0 14px;
+        height: 558px; margin: 12px 0 14px;
         display: grid; grid-template-columns: 1.28fr 1fr; gap: 14px;
         min-height: 0;
       }
@@ -305,16 +304,17 @@ function buildChertezh(tag, W, H, P) {
       .footer {
         flex-shrink: 0;
         border-top: 1px solid rgba(22,26,24,0.16); padding-top: 14px;
-        display: flex; align-items: center; justify-content: space-between; gap: 18px;
+        display: flex; align-items: stretch; justify-content: space-between; gap: 24px;
       }
+      .head-wrap { display: flex; flex-direction: column; justify-content: center; flex-shrink: 0; }
       .headline {
-        font-size: 34px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
+        font-size: 38px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
         white-space: nowrap;
       }
       .headline span { color: #9C6819; }
-      .sub { margin-top: 6px; font-size: 15.5px; font-weight: 500; color: #4A514C; }
-      .stamp-cell { padding: 13px 18px; }
-      .stamp-v { font-size: 23.5px; }
+      .stamp-cell { padding: 16px 18px; }
+      .stamp-k { font-size: 13.5px; }
+      .stamp-v { font-size: 29px; }
     `, `
       <div class="grain"></div>
       <div class="frame-outer"></div>
@@ -336,9 +336,8 @@ function buildChertezh(tag, W, H, P) {
           </div>
         </div>
         <div class="footer">
-          <div>
+          <div class="head-wrap">
             <div class="headline" data-measure="text">Дом 117 м² —<br><span>8 199 000 ₽</span></div>
-            <div class="sub" data-measure="text">Гришкино · 14 км до Твери</div>
           </div>
           <div class="stamp">
             <div class="stamp-cell">
@@ -350,8 +349,8 @@ function buildChertezh(tag, W, H, P) {
               <div class="stamp-v" data-measure="text">в цене</div>
             </div>
             <div class="stamp-cell">
-              <div class="stamp-k" data-measure="text">Планировка</div>
-              <div class="stamp-v" data-measure="text">3 сп. · 2 с/у</div>
+              <div class="stamp-k" data-measure="text">Спален</div>
+              <div class="stamp-v" data-measure="text">3 · 2 с/у</div>
             </div>
             <div class="stamp-cell">
               <div class="stamp-k" data-measure="text">Терраса</div>
@@ -364,7 +363,7 @@ function buildChertezh(tag, W, H, P) {
   }
 
   // 4:5 (900×1125) & 1:1 (944×944)
-  const gridH = is11 ? 644 : 814;
+  const gridH = is11 ? 634 : 802;
   return wrap(W, H, `
     ${paperCss}
     .shell {
@@ -387,17 +386,17 @@ function buildChertezh(tag, W, H, P) {
     .footer {
       flex-shrink: 0;
       border-top: 1px solid rgba(22,26,24,0.16); padding-top: ${is11 ? '14px' : '16px'};
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      display: flex; align-items: stretch; justify-content: space-between; gap: 20px;
     }
+    .head-wrap { display: flex; flex-direction: column; justify-content: center; flex-shrink: 0; }
     .headline {
-      font-size: ${is11 ? 33 : 34}px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
+      font-size: ${is11 ? 37 : 37}px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
       white-space: nowrap;
     }
     .headline span { color: #9C6819; }
-    .sub { margin-top: 6px; font-size: ${is11 ? 15 : 15.5}px; font-weight: 500; color: #4A514C; }
-    .stamp-cell { padding: ${is11 ? '12px 15px' : '13px 14px'}; }
-    .stamp-k { font-size: 11px; }
-    .stamp-v { font-size: ${is11 ? 22 : 21.5}px; }
+    .stamp-cell { padding: ${is11 ? '16px 14px' : '18px 14px'}; }
+    .stamp-k { font-size: ${is11 ? 13 : 13}px; }
+    .stamp-v { font-size: ${is11 ? 28 : 27}px; }
   `, `
     <div class="grain"></div>
     <div class="frame-outer"></div>
@@ -413,9 +412,8 @@ function buildChertezh(tag, W, H, P) {
         </div>
       </div>
       <div class="footer">
-        <div>
+        <div class="head-wrap">
           <div class="headline" data-measure="text">Дом 117 м² —<br><span>8 199 000 ₽</span></div>
-          <div class="sub" data-measure="text">Гришкино · 14 км до Твери</div>
         </div>
         <div class="stamp">
           <div class="stamp-cell">
