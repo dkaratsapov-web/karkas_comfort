@@ -146,6 +146,7 @@ ${css}
 function buildD1(tag, W, H, P) {
   const is43 = tag === '4x3';
   const is11 = tag === '1x1';
+  const is83 = tag === '8x3';
 
   const paperCss = `
     .canvas {
@@ -207,6 +208,96 @@ function buildD1(tag, W, H, P) {
     }
     .stamp-v.gold { color: #9C6819; }
   `;
+
+  if (is83) {
+    // 1600×600 (8:3): широкоформатный чертёжный лист — слева бренд + цена + 4 крупных УТП-таба (2×2),
+    // по центру главный фасад с террасой, справа крупная цветная планировка
+    return wrap(W, H, `
+      ${paperCss}
+      .shell {
+        position: relative; z-index: 1; width: 100%; height: 100%;
+        padding: 32px 38px;
+        display: grid; grid-template-columns: 440px 1.24fr 1fr; gap: 20px;
+      }
+      .info {
+        display: flex; flex-direction: column; justify-content: space-between;
+        padding-right: 4px; min-width: 0; min-height: 0;
+      }
+      .logo { width: 186px; height: auto; }
+      .mid-copy { margin: 12px 0; }
+      .headline {
+        font-size: 40px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; color: #14171A;
+      }
+      .headline span { color: #9C6819; }
+      .sub { margin-top: 8px; font-size: 16.5px; font-weight: 500; color: #4A514C; }
+
+      .stamp {
+        display: grid; grid-template-columns: 1fr 1fr;
+        border: 1.5px solid rgba(22,26,24,0.26);
+        background: #FAF8F4;
+        box-shadow: 0 6px 18px rgba(22,26,24,0.06);
+      }
+      .stamp-cell {
+        padding: 13px 18px;
+        border-right: 1px solid rgba(22,26,24,0.16);
+        border-bottom: 1px solid rgba(22,26,24,0.16);
+      }
+      .stamp-cell:nth-child(2n) { border-right: none; }
+      .stamp-cell:nth-last-child(-n+2) { border-bottom: none; }
+      .stamp-k { font-size: 11.5px; margin-bottom: 4px; }
+      .stamp-v { font-size: 24px; }
+
+      .main img { object-position: 52% 52%; }
+      .plan-card {
+        display: flex; flex-direction: column; justify-content: space-between;
+        background: #FFFFFF; padding: 12px 12px 10px;
+      }
+      .plan-card .pic-plan { flex: 1; padding: 4px; }
+      .plan-meta {
+        border-top: 1px solid rgba(22,26,24,0.12); padding-top: 8px; margin-top: 6px;
+        display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #4A514C;
+      }
+      .plan-meta b { color: #14171A; }
+    `, `
+      <div class="grain"></div>
+      <div class="frame-outer"></div>
+      <div class="shell">
+        <div class="info">
+          <img class="logo" data-measure="logo" src="${LOGO_DARK_URI}" alt="">
+          <div class="mid-copy">
+            <div class="headline" data-measure="text">Дом 104,3 м² —<br><span>7,7 млн ₽</span></div>
+            <div class="sub" data-measure="text">Неготино · 9 км до Твери</div>
+          </div>
+          <div class="stamp">
+            <div class="stamp-cell">
+              <div class="stamp-k" data-measure="text">Участок</div>
+              <div class="stamp-v gold" data-measure="text">7 сот. ИЖС</div>
+            </div>
+            <div class="stamp-cell">
+              <div class="stamp-k" data-measure="text">Сети</div>
+              <div class="stamp-v" data-measure="text">в цене</div>
+            </div>
+            <div class="stamp-cell">
+              <div class="stamp-k" data-measure="text">Спален</div>
+              <div class="stamp-v" data-measure="text">3</div>
+            </div>
+            <div class="stamp-cell">
+              <div class="stamp-k" data-measure="text">Терраса</div>
+              <div class="stamp-v" data-measure="text">15 м²</div>
+            </div>
+          </div>
+        </div>
+        <div class="bezel main" data-photo><div class="pic-inner"><img src="${P.facade}" alt=""></div></div>
+        <div class="bezel plan-card">
+          <div class="pic-plan" data-photo><img src="${P.plan}" alt=""></div>
+          <div class="plan-meta">
+            <span data-measure="text"><b>11,5 × 7,5 м</b> · 1 этаж</span>
+            <span data-measure="text">Гостиная <b>21,4 м²</b></span>
+          </div>
+        </div>
+      </div>
+    `);
+  }
 
   if (is43) {
     // 1080×810: сверху только чистый логотип, слева — 2 широких фасада, справа — планировка,
@@ -386,6 +477,61 @@ function buildD1(tag, W, H, P) {
 function buildD2(tag, W, H, P) {
   const is43 = tag === '4x3';
   const is11 = tag === '1x1';
+  const is83 = tag === '8x3';
+
+  if (is83) {
+    // 1600×600 (8:3): светлый журнальный разворот — слева редакционная типографика, по центру фасад с террасой, справа планировка
+    return wrap(W, H, `
+      .canvas {
+        background: #F5F2EB; color: #161A18;
+        padding: 28px 34px;
+        display: grid; grid-template-columns: 460px 1.25fr 1fr; gap: 20px;
+      }
+      .info {
+        display: flex; flex-direction: column; justify-content: space-between;
+        padding: 4px 4px 4px 0; min-width: 0; min-height: 0;
+      }
+      .logo { width: 184px; height: auto; }
+      .pill {
+        display: inline-block; background: #1E4A35; color: #F5F2EB;
+        font-size: 14.5px; font-weight: 600; letter-spacing: 0.02em;
+        padding: 8px 14px; margin-bottom: 14px;
+      }
+      .title {
+        font-size: 38px; font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; color: #14171A;
+      }
+      .title span { color: #9C6819; }
+      .meta { margin-top: 10px; font-size: 16.5px; font-weight: 500; color: #4A514C; }
+      .foot {
+        border-top: 1px solid rgba(22,26,24,0.14); padding-top: 14px;
+        display: flex; align-items: baseline; justify-content: space-between;
+      }
+      .price { font-size: 28px; font-weight: 700; color: #9C6819; letter-spacing: -0.02em; }
+      .loc { font-size: 15px; font-weight: 600; color: #4A514C; }
+      .card {
+        background: #FFFFFF; padding: 6px;
+        border: 1px solid rgba(22,26,24,0.09);
+        box-shadow: 0 14px 30px rgba(20,23,26,0.10);
+        min-width: 0; min-height: 0;
+      }
+      .card.f img { object-position: 52% 52%; }
+    `, `
+      <div class="info">
+        <img class="logo" data-measure="logo" src="${LOGO_DARK_URI}" alt="">
+        <div>
+          <div class="pill" data-measure="text">3 спальни · гостиная 21 м² · терраса 15 м²</div>
+          <div class="title" data-measure="text">9 км до Твери <span>·</span><br>Школа и сад</div>
+          <div class="meta" data-measure="text">Асфальт, остановка, ж/д станция · 7 сот. ИЖС</div>
+        </div>
+        <div class="foot">
+          <div class="price" data-measure="text">7,7 млн ₽</div>
+          <div class="loc" data-measure="text">Неготино · 104,3 м²</div>
+        </div>
+      </div>
+      <div class="card f" data-photo><div class="pic-inner"><img src="${P.facade}" alt=""></div></div>
+      <div class="card" data-photo><div class="pic-plan"><img src="${P.plan}" alt=""></div></div>
+    `);
+  }
 
   if (is43) {
     // 1080×810: слева — 2 широких фасада в родных пропорциях (главный с террасой + со входа),
@@ -534,6 +680,7 @@ function buildD2(tag, W, H, P) {
 function buildD3(tag, W, H, P) {
   const is43 = tag === '4x3';
   const is11 = tag === '1x1';
+  const is83 = tag === '8x3';
 
   const bgCss = `
     .canvas {
@@ -555,6 +702,62 @@ function buildD3(tag, W, H, P) {
       min-width: 0; min-height: 0; overflow: hidden;
     }
   `;
+
+  if (is83) {
+    // 1600×600 (8:3): тёмный графит с золотым свечением и хвойной плашкой цены
+    return wrap(W, H, `
+      ${bgCss}
+      .wrap {
+        position: relative; z-index: 1; width: 100%; height: 100%;
+        padding: 28px 34px;
+        display: grid; grid-template-columns: 465px 1.24fr 1fr; gap: 20px;
+      }
+      .left {
+        display: flex; flex-direction: column; justify-content: space-between;
+        min-width: 0; min-height: 0;
+      }
+      .logo { width: 184px; height: auto; }
+      .gold-rule { width: 48px; height: 2px; background: #D89C3A; margin-bottom: 14px; }
+      .eyebrow {
+        font-size: 13.5px; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase;
+        color: #E0A84B; margin-bottom: 10px;
+      }
+      .title {
+        font-size: 44px; font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; color: #F7F4EE;
+      }
+      .sub {
+        margin-top: 12px; font-size: 16.5px; line-height: 1.38; color: rgba(244,241,234,0.82);
+      }
+      .band {
+        padding: 15px 18px;
+        background: linear-gradient(90deg, rgba(30,74,53,0.95), rgba(18,46,32,0.95));
+        border-top: 2px solid #D89C3A;
+        display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+      }
+      .band-num { font-size: 27px; font-weight: 700; color: #FFFFFF; white-space: nowrap; }
+      .band-lbl { font-size: 14.5px; font-weight: 500; color: #E8C078; white-space: nowrap; }
+      .f img { object-position: 52% 52%; }
+    `, `
+      <div class="grain"></div>
+      <div class="wrap">
+        <div class="left">
+          <img class="logo" data-measure="logo" src="${LOGO_LIGHT_URI}" alt="">
+          <div>
+            <div class="gold-rule"></div>
+            <div class="eyebrow" data-measure="text">Эскроу · Банки-партнёры</div>
+            <div class="title" data-measure="text">Семейная<br>ипотека</div>
+            <div class="sub" data-measure="text">Маткапитал · СК «Каркас Комфорт» с 2009 г.</div>
+          </div>
+          <div class="band">
+            <div class="band-num" data-measure="text">7,7 млн ₽</div>
+            <div class="band-lbl" data-measure="text">104,3 м² · 7 сот. ИЖС</div>
+          </div>
+        </div>
+        <div class="bezel f" data-photo><div class="pic-inner"><img src="${P.facade}" alt=""></div></div>
+        <div class="bezel" data-photo><div class="pic-plan"><img src="${P.plan}" alt=""></div></div>
+      </div>
+    `);
+  }
 
   if (is43) {
     return wrap(W, H, `
@@ -692,6 +895,7 @@ function buildD3(tag, W, H, P) {
 function buildD4(tag, W, H, P) {
   const is43 = tag === '4x3';
   const is11 = tag === '1x1';
+  const is83 = tag === '8x3';
 
   const shared = `
     .canvas {
@@ -723,6 +927,60 @@ function buildD4(tag, W, H, P) {
     }
     .sq { width: 7px; height: 7px; background: #D89C3A; flex-shrink: 0; }
   `;
+
+  if (is83) {
+    // 1600×600 (8:3): глубокая хвоя + графитовый паспорт коммуникаций слева, фасад по центру, планировка справа
+    return wrap(W, H, `
+      ${shared}
+      .wrap {
+        position: relative; z-index: 1; width: 100%; height: 100%;
+        padding: 26px 32px;
+        display: grid; grid-template-columns: 470px 1.24fr 1fr; gap: 18px;
+      }
+      .spec {
+        padding: 26px 28px; display: flex; flex-direction: column; justify-content: space-between;
+      }
+      .spec-head { display: flex; align-items: center; justify-content: space-between; }
+      .logo { width: 170px; height: auto; }
+      .spec-k { font-size: 12.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #E0A84B; margin-bottom: 8px; }
+      .spec-title {
+        font-size: 36px; font-weight: 700; line-height: 1.05; letter-spacing: -0.025em; color: #FFFFFF;
+      }
+      .list { display: flex; flex-direction: column; gap: 13px; margin: 16px 0; }
+      .spec-item { font-size: 19.5px; line-height: 1.22; }
+      .spec-foot {
+        border-top: 1px solid rgba(255,255,255,0.14); padding-top: 14px;
+        display: flex; align-items: baseline; justify-content: space-between;
+      }
+      .price { font-size: 26px; font-weight: 700; color: #E0A84B; }
+      .area { font-size: 14.5px; font-weight: 600; color: rgba(245,242,235,0.78); }
+      .f img { object-position: 52% 52%; }
+    `, `
+      <div class="grain"></div>
+      <div class="wrap">
+        <div class="spec">
+          <div class="spec-head">
+            <img class="logo" data-measure="logo" src="${LOGO_LIGHT_URI}" alt="">
+          </div>
+          <div>
+            <div class="spec-k" data-measure="text">Коммуникации под ключ</div>
+            <div class="spec-title" data-measure="text">Дом со всеми сетями</div>
+          </div>
+          <div class="list">
+            <div class="spec-item" data-measure="text"><span class="sq"></span>Котёл 9 кВт, бойлер, вода</div>
+            <div class="spec-item" data-measure="text"><span class="sq"></span>Тёплые полы и биоочистка</div>
+            <div class="spec-item" data-measure="text"><span class="sq"></span>Газ по границе · 7 сот. ИЖС</div>
+          </div>
+          <div class="spec-foot">
+            <div class="price" data-measure="text">7,7 млн ₽</div>
+            <div class="area" data-measure="text">104,3 м² · Неготино</div>
+          </div>
+        </div>
+        <div class="tile f" data-photo><div class="pic-inner"><img src="${P.facade}" alt=""></div></div>
+        <div class="tile" data-photo><div class="pic-plan"><img src="${P.plan}" alt=""></div></div>
+      </div>
+    `);
+  }
 
   if (is43) {
     return wrap(W, H, `
@@ -915,10 +1173,22 @@ const SIZES = [
   ['4x5', 900, 1125],
   ['4x3', 1080, 810],
   ['1x1', 944, 944],
+  ['8x3', 1600, 600],
 ];
 
 /* Контрольный нативный «Анти-глянец» (0% текста, чистое живое фото фасада без ЛЭП и Avito) */
 function buildA0(tag, W, H, P) {
+  if (tag === '8x3') {
+    // 1600×600: диптих из двух живых ракурсов дома без текста — ничего не обрезано
+    return wrap(W, H, `
+      .canvas { background: #EDE8DF; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .slot { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+      .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 52% 52%; }
+    `, `
+      <div class="slot" data-photo><img src="${P.facade}" alt=""></div>
+      <div class="slot" data-photo><img src="${P.side}" alt=""></div>
+    `);
+  }
   const src = tag === '4x5' ? P.facade : P.facadeWide;
   return wrap(W, H, `
     .canvas { background: #121518; }
