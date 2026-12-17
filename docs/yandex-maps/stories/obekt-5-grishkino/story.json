@@ -1,0 +1,81 @@
+{
+  "slug": "obekt-5-grishkino",
+  "storyName": "Гришкино 117 м²",
+  "outDir": "docs/yandex-maps/stories/obekt-5-grishkino",
+  "ctaLabel": "Подробнее",
+  "ctaUrl": "https://каркаскомфорт.рф/obekty/obekt-5/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-5",
+  "carouselMock": [
+    { "name": "Гришкино 117 м²", "photo": "docs/yandex-maps/stories/obekt-5-grishkino/01-cover.jpg" },
+    { "name": "Олбово, 140 м²", "photo": "docs/yandex-maps/stories/obekt-4-olbovo/01-cover.jpg" },
+    { "name": "Поддубье 135 м²", "photo": "assets/img/photos/proekt-8-foto-01.jpg" },
+    { "name": "Удомля, 120 м²", "photo": "assets/img/photos/proekt-7-foto-01.jpg" },
+    { "name": "Неготино, дом", "photo": "assets/img/photos/proekt-3-foto-03.jpg" },
+    { "name": "Заволжский р-н", "photo": "assets/img/photos/proekt-1-foto-01.jpg" }
+  ],
+  "slides": [
+    {
+      "file": "01-cover.jpg",
+      "type": "cover",
+      "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/01.jpg",
+      "photoPos": "50% 50%",
+      "eyebrow": "Гришкино · Тверская область",
+      "title": "Дом в Гришкино",
+      "subtitle": "Каркасный дом 8,45×10,5 за 2,5 месяца",
+      "facts": [
+        { "value": "117 м²", "label": "площадь" },
+        { "value": "2,5 мес.", "label": "срок" },
+        { "value": "Контур", "label": "комплектация" }
+      ]
+    },
+    {
+      "file": "02-fasad.jpg",
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/02.jpg",
+      "photoPos": "50% 50%",
+      "section": "Фасад",
+      "title": "Вертикальная доска и тёмный контур",
+      "lead": "Натуральный тон дерева, графитовые примыкания и свайное основание."
+    },
+    {
+      "file": "03-terrasa.jpg",
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/03.jpg",
+      "photoPos": "50% 50%",
+      "section": "Терраса",
+      "title": "Терраса под общей кровлей",
+      "lead": "Деревянные колонны, высокий фронтон и панорамный выход из гостиной."
+    },
+    {
+      "file": "04-gostinaya.jpg",
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/04.jpg",
+      "photoPos": "50% 50%",
+      "section": "Гостиная",
+      "title": "Второй свет и окна в пол",
+      "lead": "Панорамное остекление под скатом кровли, стены обшиты натуральной вагонкой."
+    },
+    {
+      "file": "05-kotelnaya.jpg",
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/05.jpg",
+      "photoPos": "50% 50%",
+      "section": "Инженерия",
+      "title": "Собранная котельная",
+      "lead": "Настенный котёл, накопительный водонагреватель, разводка и фильтр."
+    },
+    {
+      "file": "06-cta.jpg",
+      "type": "cta",
+      "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/06.jpg",
+      "photoPos": "50% 50%",
+      "section": "Каркас Комфорт",
+      "title": "Построим такой дом за 2,5 месяца",
+      "bullets": [
+        "Фиксированная смета до старта работ",
+        "Оплата по этапам после приёмки",
+        "Гарантия 5 лет по договору"
+      ],
+      "ctaNote": "Все 19 фото и расчёт — по кнопке «Подробнее» ниже"
+    }
+  ]
+}

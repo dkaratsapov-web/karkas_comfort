@@ -33,7 +33,7 @@
 | № | Название ветки (≤ 15 зн.) | Объект (`cases.json`) | Ссылка кнопки «Подробнее» |
 | :-: | :--- | :--- | :--- |
 | 1 | `Олбово, 140 м²` | `obekt-4` (эталон готов) | `https://каркаскомфорт.рф/obekty/obekt-4/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-4` |
-| 2 | `Гришкино 117 м²` | `obekt-5` | `https://каркаскомфорт.рф/obekty/obekt-5/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-5` |
+| 2 | `Гришкино 117 м²` | `obekt-5` (готов) | `https://каркаскомфорт.рф/obekty/obekt-5/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-5` |
 | 3 | `Поддубье 135 м²` | `obekt-8` | `https://каркаскомфорт.рф/obekty/obekt-8/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-8` |
 | 4 | `Удомля, 120 м²` | `obekt-7` | `https://каркаскомфорт.рф/obekty/obekt-7/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-7` |
 | 5 | `Неготино, дом` | `obekt-3` | `https://каркаскомфорт.рф/obekty/obekt-3/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-3` |
@@ -62,7 +62,24 @@
 
 ---
 
-## 4. Команда генерации ветки
+## 4. Ветка №2 — `obekt-5-grishkino/` («Гришкино 117 м²»)
+
+- **Название ветки:** `Гришкино 117 м²` (15/15 зн.)
+- **Кнопка:** `Подробнее`
+- **Ссылка:** `https://каркаскомфорт.рф/obekty/obekt-5/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-5`
+- **Слайды (`1080×1920`, baseline JPEG, Full-Bleed + Higgsfield Nano Banana Pro):**
+  1. `01-cover.jpg` — Обложка ветки (главный фасад, 117 м², срок 2,5 мес., тёплый контур)
+  2. `02-fasad.jpg` — Вертикальная доска и тёмный контур (ракурс 3/4, свайное основание)
+  3. `03-terrasa.jpg` — Терраса под общей кровлей (колонны, высокий фронтон, панорамный выход)
+  4. `04-gostinaya.jpg` — Второй свет и окна в пол (панорамное остекление, натуральная вагонка)
+  5. `05-kotelnaya.jpg` — Собранная котельная (котёл, бойлер, разводка и фильтр)
+  6. `06-cta.jpg` — Боковой фасад с крыльцом + финал с условиями договора и стрелкой на кнопку «Подробнее»
+- **Превью-лист:** `obekt-5-grishkino/preview-sheet.jpg`
+- **Исходные 9:16 фоны из Higgsfield:** `obekt-5-grishkino/bg-9x16/01.jpg` … `06.jpg`
+
+---
+
+## 5. Команда генерации ветки
 
 ```bash
 docs/yandex-maps/stories/gen-story.sh --config docs/yandex-maps/stories/<slug>/story.json
