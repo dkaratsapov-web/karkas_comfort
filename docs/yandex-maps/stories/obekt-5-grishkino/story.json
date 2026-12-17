@@ -5,16 +5,34 @@
   "ctaLabel": "Подробнее",
   "ctaUrl": "https://каркаскомфорт.рф/obekty/obekt-5/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-5",
   "carouselMock": [
-    { "name": "Гришкино 117 м²", "photo": "docs/yandex-maps/stories/obekt-5-grishkino/01-cover.jpg" },
-    { "name": "Олбово, 140 м²", "photo": "docs/yandex-maps/stories/obekt-4-olbovo/01-cover.jpg" },
-    { "name": "Поддубье 135 м²", "photo": "assets/img/photos/proekt-8-foto-01.jpg" },
-    { "name": "Удомля, 120 м²", "photo": "assets/img/photos/proekt-7-foto-01.jpg" },
-    { "name": "Неготино, дом", "photo": "assets/img/photos/proekt-3-foto-03.jpg" },
-    { "name": "Заволжский р-н", "photo": "assets/img/photos/proekt-1-foto-01.jpg" }
+    {
+      "name": "Гришкино 117 м²",
+      "photo": "docs/yandex-maps/stories/obekt-5-grishkino/grishkino-117-01-cover.jpg"
+    },
+    {
+      "name": "Олбово, 140 м²",
+      "photo": "docs/yandex-maps/stories/obekt-4-olbovo/olbovo-140-01-cover.jpg"
+    },
+    {
+      "name": "Поддубье 135 м²",
+      "photo": "assets/img/photos/proekt-8-foto-01.jpg"
+    },
+    {
+      "name": "Удомля, 120 м²",
+      "photo": "assets/img/photos/proekt-7-foto-01.jpg"
+    },
+    {
+      "name": "Неготино, дом",
+      "photo": "assets/img/photos/proekt-3-foto-03.jpg"
+    },
+    {
+      "name": "Заволжский р-н",
+      "photo": "assets/img/photos/proekt-1-foto-01.jpg"
+    }
   ],
   "slides": [
     {
-      "file": "01-cover.jpg",
+      "file": "grishkino-117-01-cover.jpg",
       "type": "cover",
       "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/01.jpg",
       "photoPos": "50% 50%",
@@ -22,13 +40,22 @@
       "title": "Дом в Гришкино",
       "subtitle": "Каркасный дом 8,45×10,5 за 2,5 месяца",
       "facts": [
-        { "value": "117 м²", "label": "площадь" },
-        { "value": "2,5 мес.", "label": "срок" },
-        { "value": "Контур", "label": "комплектация" }
+        {
+          "value": "117 м²",
+          "label": "площадь"
+        },
+        {
+          "value": "2,5 мес.",
+          "label": "срок"
+        },
+        {
+          "value": "Контур",
+          "label": "комплектация"
+        }
       ]
     },
     {
-      "file": "02-fasad.jpg",
+      "file": "grishkino-117-02-fasad.jpg",
       "type": "editorial",
       "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/02.jpg",
       "photoPos": "50% 50%",
@@ -37,7 +64,7 @@
       "lead": "Натуральный тон дерева, графитовые примыкания и свайное основание."
     },
     {
-      "file": "03-terrasa.jpg",
+      "file": "grishkino-117-03-terrasa.jpg",
       "type": "editorial",
       "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/03.jpg",
       "photoPos": "50% 50%",
@@ -46,7 +73,7 @@
       "lead": "Деревянные колонны, высокий фронтон и панорамный выход из гостиной."
     },
     {
-      "file": "04-gostinaya.jpg",
+      "file": "grishkino-117-04-gostinaya.jpg",
       "type": "editorial",
       "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/04.jpg",
       "photoPos": "50% 50%",
@@ -55,7 +82,7 @@
       "lead": "Панорамное остекление под скатом кровли, стены обшиты натуральной вагонкой."
     },
     {
-      "file": "05-kotelnaya.jpg",
+      "file": "grishkino-117-05-kotelnaya.jpg",
       "type": "editorial",
       "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/05.jpg",
       "photoPos": "50% 50%",
@@ -64,7 +91,7 @@
       "lead": "Настенный котёл, накопительный водонагреватель, разводка и фильтр."
     },
     {
-      "file": "06-cta.jpg",
+      "file": "grishkino-117-06-cta.jpg",
       "type": "cta",
       "photo": "docs/yandex-maps/stories/obekt-5-grishkino/bg-9x16/06.jpg",
       "photoPos": "50% 50%",
@@ -77,5 +104,6 @@
       ],
       "ctaNote": "Все 19 фото и расчёт — по кнопке «Подробнее» ниже"
     }
-  ]
+  ],
+  "previewPath": "docs/yandex-maps/stories/obekt-5-grishkino/grishkino-117-preview.jpg"
 }

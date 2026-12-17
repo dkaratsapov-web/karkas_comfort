@@ -5,16 +5,34 @@
   "ctaLabel": "Подробнее",
   "ctaUrl": "https://каркаскомфорт.рф/obekty/obekt-4/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-4",
   "carouselMock": [
-    { "name": "Олбово, 140 м²", "photo": "docs/yandex-maps/stories/obekt-4-olbovo/01-cover.jpg" },
-    { "name": "Гришкино 117 м²", "photo": "assets/img/photos/kd-117-foto-01.jpg" },
-    { "name": "Поддубье 135 м²", "photo": "assets/img/photos/proekt-8-foto-01.jpg" },
-    { "name": "Удомля · 120 м²", "photo": "assets/img/photos/proekt-7-foto-01.jpg" },
-    { "name": "Неготино · дом", "photo": "assets/img/photos/proekt-3-foto-03.jpg" },
-    { "name": "Заволжский р-н", "photo": "assets/img/photos/proekt-1-foto-01.jpg" }
+    {
+      "name": "Олбово, 140 м²",
+      "photo": "docs/yandex-maps/stories/obekt-4-olbovo/olbovo-140-01-cover.jpg"
+    },
+    {
+      "name": "Гришкино 117 м²",
+      "photo": "assets/img/photos/kd-117-foto-01.jpg"
+    },
+    {
+      "name": "Поддубье 135 м²",
+      "photo": "assets/img/photos/proekt-8-foto-01.jpg"
+    },
+    {
+      "name": "Удомля · 120 м²",
+      "photo": "assets/img/photos/proekt-7-foto-01.jpg"
+    },
+    {
+      "name": "Неготино · дом",
+      "photo": "assets/img/photos/proekt-3-foto-03.jpg"
+    },
+    {
+      "name": "Заволжский р-н",
+      "photo": "assets/img/photos/proekt-1-foto-01.jpg"
+    }
   ],
   "slides": [
     {
-      "file": "01-cover.jpg",
+      "file": "olbovo-140-01-cover.jpg",
       "type": "cover",
       "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/01.jpg",
       "photoPos": "50% 50%",
@@ -22,13 +40,22 @@
       "title": "Дом в Олбово",
       "subtitle": "Построенный каркасный дом с террасой",
       "facts": [
-        { "value": "140 м²", "label": "площадь" },
-        { "value": "1 этаж", "label": "формат" },
-        { "value": "С отделкой", "label": "сдан" }
+        {
+          "value": "140 м²",
+          "label": "площадь"
+        },
+        {
+          "value": "1 этаж",
+          "label": "формат"
+        },
+        {
+          "value": "С отделкой",
+          "label": "сдан"
+        }
       ]
     },
     {
-      "file": "02-fasad.jpg",
+      "file": "olbovo-140-02-fasad.jpg",
       "type": "editorial",
       "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/02.jpg",
       "photoPos": "50% 50%",
@@ -37,7 +64,7 @@
       "lead": "Натуральный тон дерева, графитовый цоколь и тёмные обрамления окон."
     },
     {
-      "file": "03-terrasa.jpg",
+      "file": "olbovo-140-03-terrasa.jpg",
       "type": "editorial",
       "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/03.jpg",
       "photoPos": "50% 50%",
@@ -46,7 +73,7 @@
       "lead": "Деревянные колонны, дощатый настил и реечные экраны от ветра."
     },
     {
-      "file": "04-gostinaya.jpg",
+      "file": "olbovo-140-04-gostinaya.jpg",
       "type": "editorial",
       "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/04.jpg",
       "photoPos": "50% 50%",
@@ -55,7 +82,7 @@
       "lead": "Потолок по форме кровли, открытая балка, светлая вагонка и тёмный ламинат."
     },
     {
-      "file": "05-otdelka.jpg",
+      "file": "olbovo-140-05-otdelka.jpg",
       "type": "editorial",
       "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/05.jpg",
       "photoPos": "50% 50%",
@@ -64,7 +91,7 @@
       "lead": "Душевая кабина, подвесная тумба и тёмная плитка. Настенный котёл и фильтры."
     },
     {
-      "file": "06-cta.jpg",
+      "file": "olbovo-140-06-cta.jpg",
       "type": "cta",
       "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/06.jpg",
       "photoPos": "50% 50%",
@@ -77,5 +104,6 @@
       ],
       "ctaNote": "Все 15 фото и расчёт — по кнопке «Подробнее» ниже"
     }
-  ]
+  ],
+  "previewPath": "docs/yandex-maps/stories/obekt-4-olbovo/olbovo-140-preview.jpg"
 }
