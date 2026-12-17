@@ -1,11 +1,11 @@
 {
   "slug": "obekt-4-olbovo",
-  "storyName": "Олбово · 140 м²",
+  "storyName": "Олбово, 140 м²",
   "outDir": "docs/yandex-maps/stories/obekt-4-olbovo",
   "ctaLabel": "Подробнее",
   "ctaUrl": "https://каркаскомфорт.рф/obekty/obekt-4/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-4",
   "carouselMock": [
-    { "name": "Олбово · 140 м²", "photo": "assets/img/photos/proekt-4-foto-01.jpg" },
+    { "name": "Олбово, 140 м²", "photo": "docs/yandex-maps/stories/obekt-4-olbovo/01-cover.jpg" },
     { "name": "Гришкино 117 м²", "photo": "assets/img/photos/kd-117-foto-01.jpg" },
     { "name": "Поддубье 135 м²", "photo": "assets/img/photos/proekt-8-foto-01.jpg" },
     { "name": "Удомля · 120 м²", "photo": "assets/img/photos/proekt-7-foto-01.jpg" },
@@ -16,110 +16,66 @@
     {
       "file": "01-cover.jpg",
       "type": "cover",
-      "eyebrow": "Реализованный объект · Тверская обл.",
-      "titleLine1": "Дом 140 м²",
-      "titleLine2": "в дер. Олбово",
-      "photo": "assets/img/photos/proekt-4-foto-01.jpg",
-      "photoPos": "50% 48%",
-      "badge": "Реальное фото объекта",
-      "specs": [
-        { "label": "Площадь", "value": "140 м²" },
-        { "label": "Этажность", "value": "1 этаж" },
-        { "label": "Состояние", "value": "С отделкой" }
+      "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/01.jpg",
+      "photoPos": "50% 50%",
+      "eyebrow": "дер. Олбово · Тверская область",
+      "title": "Дом в Олбово",
+      "subtitle": "Построенный каркасный дом с террасой",
+      "facts": [
+        { "value": "140 м²", "label": "площадь" },
+        { "value": "1 этаж", "label": "формат" },
+        { "value": "С отделкой", "label": "сдан" }
       ]
     },
     {
       "file": "02-fasad.jpg",
-      "type": "two-photo",
-      "eyebrow": "Фасад и архитектура",
-      "title": "Натуральная доска и графитовый цоколь",
-      "lead": "Вертикальная обшивка, тёмные обрамления окон, подшитые свесы и аккуратная входная группа.",
-      "photos": [
-        {
-          "src": "assets/img/photos/proekt-4-foto-05.jpg",
-          "pos": "50% 50%",
-          "tag": "Вертикальный фасад и графитовый цоколь"
-        },
-        {
-          "src": "assets/img/photos/proekt-4-foto-08.jpg",
-          "pos": "50% 45%",
-          "tag": "Крыльцо и входная дверь с остеклением"
-        }
-      ]
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/02.jpg",
+      "photoPos": "50% 50%",
+      "section": "Фасад",
+      "title": "Фасад из вертикальной доски",
+      "lead": "Натуральный тон дерева, графитовый цоколь и тёмные обрамления окон."
     },
     {
       "file": "03-terrasa.jpg",
-      "type": "two-photo",
-      "eyebrow": "Терраса под общей кровлей",
-      "title": "Просторная терраса с реечными экранами",
-      "lead": "Экраны прикрывают от ветра и взгляда, но оставляют свет. Настил из доски и выход прямо из гостиной.",
-      "photos": [
-        {
-          "src": "assets/img/photos/proekt-4-foto-04.jpg",
-          "pos": "50% 50%",
-          "tag": "Колонны, ступени в сад и реечные экраны"
-        },
-        {
-          "src": "assets/img/photos/proekt-4-foto-09.jpg",
-          "pos": "50% 45%",
-          "tag": "Панорамный выход и фасадные светильники"
-        }
-      ]
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/03.jpg",
+      "photoPos": "50% 50%",
+      "section": "Терраса",
+      "title": "Терраса под общей кровлей",
+      "lead": "Деревянные колонны, дощатый настил и реечные экраны от ветра."
     },
     {
       "file": "04-gostinaya.jpg",
-      "type": "two-photo",
-      "eyebrow": "Интерьер и свет",
-      "title": "Гостиная с потолком по форме кровли",
-      "lead": "Панорамные окна в пол, верхние фрамуги, открытая тёмная балка, светлая вагонка и ламинат.",
-      "photos": [
-        {
-          "src": "assets/img/photos/proekt-4-foto-11.jpg",
-          "pos": "50% 50%",
-          "tag": "Остекление в пол и верхние фрамуги"
-        },
-        {
-          "src": "assets/img/photos/proekt-4-foto-10.jpg",
-          "pos": "50% 45%",
-          "tag": "Открытая балка и подвесные светильники"
-        }
-      ]
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/04.jpg",
+      "photoPos": "50% 50%",
+      "section": "Гостиная",
+      "title": "Гостиная с окнами в пол",
+      "lead": "Потолок по форме кровли, открытая балка, светлая вагонка и тёмный ламинат."
     },
     {
-      "file": "05-inzheneriya.jpg",
-      "type": "two-photo",
-      "eyebrow": "Чистовая отделка и сети",
-      "title": "Готовый санузел и котельная",
-      "lead": "Душевая кабина, подвесная тумба, акцентная плитка. В котельной — котёл, разводка и фильтры.",
-      "photos": [
-        {
-          "src": "assets/img/photos/proekt-4-foto-15.jpg",
-          "pos": "50% 50%",
-          "tag": "Санузел с душевой и акцентной плиткой"
-        },
-        {
-          "src": "assets/img/photos/proekt-4-foto-16.jpg",
-          "pos": "50% 50%",
-          "tag": "Котельная: котёл, гидроаккумулятор, фильтры"
-        }
-      ]
+      "file": "05-otdelka.jpg",
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/05.jpg",
+      "photoPos": "50% 50%",
+      "section": "Отделка и сети",
+      "title": "Санузел и котельная",
+      "lead": "Душевая кабина, подвесная тумба и тёмная плитка. Настенный котёл и фильтры."
     },
     {
       "file": "06-cta.jpg",
       "type": "cta",
-      "eyebrow": "Итог по объекту · дер. Олбово",
-      "title": "Построим такой же дом на вашем участке",
-      "photo": "assets/img/photos/proekt-4-foto-01.jpg",
-      "photoPos": "50% 48%",
-      "badge": "Дом 140 м² · 15 реальных фото на сайте",
+      "photo": "docs/yandex-maps/stories/obekt-4-olbovo/bg-9x16/06.jpg",
+      "photoPos": "50% 50%",
+      "section": "Каркас Комфорт",
+      "title": "Рассчитаем такой дом под ваш участок",
       "bullets": [
-        "Одноэтажный дом 140 м² с террасой под общей кровлей",
-        "Натуральный вертикальный фасад и панорамные окна в пол",
-        "Сделана чистовая отделка, санузел и котельная",
-        "По кнопке ниже — все фото объекта и расчёт комплектаций"
+        "Фиксированная смета до старта работ",
+        "Оплата по этапам после приёмки",
+        "Гарантия 5 лет по договору"
       ],
-      "ctaTitle": "Нажмите «Подробнее» ниже",
-      "ctaSub": "Откроется страница объекта Олбово 140 м²"
+      "ctaNote": "Все 15 фото и расчёт — по кнопке «Подробнее» ниже"
     }
   ]
 }
