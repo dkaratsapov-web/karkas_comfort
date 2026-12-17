@@ -513,7 +513,7 @@ function buildPreviewSheetHtml(cfg, slidePaths, fontUri) {
     .ym-story-title { position: absolute; left: 10px; right: 10px; bottom: 10px; color: #FFFFFF; font-size: 14px; font-weight: 600; line-height: 1.2; }
     .mock-note { flex: 1; background: #F6F4EF; border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; justify-content: center; gap: 8px; font-size: 15px; color: #374151; line-height: 1.45; }
     .mock-note b { color: #111827; }
-    .slides-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
+    .slides-grid { display: grid; grid-template-columns: repeat(${slideUris.length}, 1fr); gap: 18px; }
     .slide-cap { font-size: 14px; font-weight: 500; color: #D1D5DB; margin-bottom: 10px; }
     .slide-box { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15); background: #000; }
     .slide-box img { width: 100%; height: 100%; display: block; }

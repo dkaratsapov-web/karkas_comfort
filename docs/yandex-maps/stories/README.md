@@ -34,7 +34,7 @@
 | :-: | :--- | :--- | :--- |
 | 1 | `Олбово, 140 м²` | `obekt-4` (эталон готов) | `https://каркаскомфорт.рф/obekty/obekt-4/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-4` |
 | 2 | `Гришкино 117 м²` | `obekt-5` (готов) | `https://каркаскомфорт.рф/obekty/obekt-5/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-5` |
-| 3 | `Поддубье 135 м²` | `obekt-8` | `https://каркаскомфорт.рф/obekty/obekt-8/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-8` |
+| 3 | `Поддубье 135 м²` | `obekt-8` (готов) | `https://каркаскомфорт.рф/obekty/obekt-8/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-8` |
 | 4 | `Удомля, 120 м²` | `obekt-7` | `https://каркаскомфорт.рф/obekty/obekt-7/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-7` |
 | 5 | `Неготино, дом` | `obekt-3` | `https://каркаскомфорт.рф/obekty/obekt-3/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-3` |
 | 6 | `Заволжский р-н` | `obekt-1` | `https://каркаскомфорт.рф/obekty/obekt-1/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-1` |
@@ -79,7 +79,23 @@
 
 ---
 
-## 5. Команда генерации ветки
+## 5. Ветка №3 — `obekt-8-poddubye/` («Поддубье 135 м²»)
+
+- **Название ветки:** `Поддубье 135 м²` (15/15 зн.)
+- **Кнопка:** `Подробнее`
+- **Ссылка:** `https://каркаскомфорт.рф/obekty/obekt-8/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-8`
+- **Слайды (`1080×1920`, baseline JPEG, Full-Bleed + Higgsfield Nano Banana Pro + сочная цветокоррекция):**
+  1. `poddubye-135-01-cover.jpg` — Обложка ветки (главный фасад с панорамным порталом и террасой, 135 м², 1 этаж)
+  2. `poddubye-135-02-portal.jpg` — Панорамный портал и терраса (ракурс 3/4)
+  3. `poddubye-135-03-fasad.jpg` — Тёмно-синий фасад и белый декор (входная группа 3/4)
+  4. `poddubye-135-04-svai.jpg` — Дом на винтовых сваях (длинная боковая перспектива)
+  5. `poddubye-135-05-cta.jpg` — Фронтальный фасад со входом + финал с условиями договора и стрелкой на кнопку «Подробнее»
+- **Превью-лист:** `obekt-8-poddubye/poddubye-135-preview.jpg`
+- **Исходные 9:16 фоны из Higgsfield:** `obekt-8-poddubye/bg-9x16/01.jpg` … `05.jpg`
+
+---
+
+## 6. Команда генерации ветки
 
 ```bash
 docs/yandex-maps/stories/gen-story.sh --config docs/yandex-maps/stories/<slug>/story.json

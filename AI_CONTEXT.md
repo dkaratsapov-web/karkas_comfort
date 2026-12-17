@@ -49,9 +49,10 @@
 - **2026-12-18 (Antigravity, Сторис для Яндекс Карт + диагностика РК Avito Ads `527820832`):**
   - Проверена живая РК `527820832` («На авито / Комбинированная»): после поднятия потолка `maxBid` с 25 ₽ до 60 ₽, чистки аудитории (оставлена `01a21e5a` «Жизненные события») и сокращения срока до 31.12 открутка ожила; выявлена автопауза креатива `975780319556742` (`target_unreachable` на `items/8523670161`).
   - Разработан конвейер оформления блока «Истории» для Яндекс Карт (`https://yandex.ru/maps/-/CXXdJEKz`), где 1 ветка = 1 реальный объект (`docs/yandex-maps/stories/README.md`, `gen-story-pack.mjs`, `gen-story.sh`): реальные фото `4:3` расширяются до `9:16` через **Higgsfield Nano Banana Pro** (без обрезания дома и без пустых полей), поверх накладываются Double-Bezel editorial-карточки в стиле «Чертёж».
-  - Собраны и проверены глазами по каждому слайду первые 2 эталонные ветки Сторис Full-Bleed `1080×1920` (`clipped=0`, `outOfSafe=0`, без контактов и CAPS LOCK):
-    - `docs/yandex-maps/stories/obekt-4-olbovo/` («Олбово, 140 м²» — 6 слайдов + `bg-9x16/` + `preview-sheet.jpg`);
-    - `docs/yandex-maps/stories/obekt-5-grishkino/` («Гришкино 117 м²» — 6 слайдов + `bg-9x16/` + `preview-sheet.jpg`, `117 м²`, `2,5 мес.`, тёплый контур, котельная).
+  - Собраны и проверены глазами по каждому слайду первые 3 ветки Сторис Full-Bleed `1080×1920` с уникальными префиксами имён (`clipped=0`, `outOfSafe=0`, без контактов и CAPS LOCK):
+    - `docs/yandex-maps/stories/obekt-4-olbovo/` («Олбово, 140 м²» — `olbovo-140-01..06`, `olbovo-140-preview.jpg`);
+    - `docs/yandex-maps/stories/obekt-5-grishkino/` («Гришкино 117 м²» — `grishkino-117-01..06`, `grishkino-117-preview.jpg`);
+    - `docs/yandex-maps/stories/obekt-8-poddubye/` («Поддубье 135 м²» — `poddubye-135-01..05`, `poddubye-135-preview.jpg`, с сочной журнальной цветокоррекцией и ясным небом).
 - **2026-12-15 (Antigravity, аудит кабинета Avito Ads + дизайнерские пакеты коллажей `dom-98-lipovaya` и `dom-104-negotino`):**
   - Проведён полный аудит живого кабинета Avito Ads (`accountId: 798418248`) через API + скриншоты интерфейса (`docs/avito/avito-ads-cabinet-audit-2026-12-15.md`). Ключи хранятся строго вне репо (`/home/agywork/.config/avito-ads/env`).
   - С помощью скилла `high-end-visual-design`, креативного агента `avito-ads-creative` и QA-аудита `avito-ads-strategist` собраны и проверены глазами дизайнерские пакеты коллажей для Click-in на 2 объявления:

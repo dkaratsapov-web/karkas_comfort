@@ -1,0 +1,73 @@
+{
+  "slug": "obekt-8-poddubye",
+  "storyName": "Поддубье 135 м²",
+  "outDir": "docs/yandex-maps/stories/obekt-8-poddubye",
+  "previewPath": "docs/yandex-maps/stories/obekt-8-poddubye/poddubye-135-preview.jpg",
+  "ctaLabel": "Подробнее",
+  "ctaUrl": "https://каркаскомфорт.рф/obekty/obekt-8/?utm_source=yandex_maps&utm_medium=story&utm_campaign=obekt-8",
+  "carouselMock": [
+    { "name": "Поддубье 135 м²", "photo": "docs/yandex-maps/stories/obekt-8-poddubye/poddubye-135-01-cover.jpg" },
+    { "name": "Гришкино 117 м²", "photo": "docs/yandex-maps/stories/obekt-5-grishkino/grishkino-117-01-cover.jpg" },
+    { "name": "Олбово, 140 м²", "photo": "docs/yandex-maps/stories/obekt-4-olbovo/olbovo-140-01-cover.jpg" },
+    { "name": "Удомля, 120 м²", "photo": "assets/img/photos/proekt-7-foto-01.jpg" },
+    { "name": "Неготино, дом", "photo": "assets/img/photos/proekt-3-foto-03.jpg" },
+    { "name": "Заволжский р-н", "photo": "assets/img/photos/proekt-1-foto-01.jpg" }
+  ],
+  "slides": [
+    {
+      "file": "poddubye-135-01-cover.jpg",
+      "type": "cover",
+      "photo": "docs/yandex-maps/stories/obekt-8-poddubye/bg-9x16/01.jpg",
+      "photoPos": "50% 50%",
+      "eyebrow": "Поддубье · Тверская область",
+      "title": "Дом в Поддубье",
+      "subtitle": "Одноэтажный каркасный дом с террасой",
+      "facts": [
+        { "value": "135 м²", "label": "площадь" },
+        { "value": "1 этаж", "label": "формат" },
+        { "value": "С террасой", "label": "фасад" }
+      ]
+    },
+    {
+      "file": "poddubye-135-02-portal.jpg",
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-8-poddubye/bg-9x16/02.jpg",
+      "photoPos": "50% 50%",
+      "section": "Архитектура",
+      "title": "Панорамный портал и терраса",
+      "lead": "Большие окна в зоне гостиной, терраса вдоль фасада и ступени в сад."
+    },
+    {
+      "file": "poddubye-135-03-fasad.jpg",
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-8-poddubye/bg-9x16/03.jpg",
+      "photoPos": "50% 50%",
+      "section": "Детали",
+      "title": "Тёмно-синий фасад и белый декор",
+      "lead": "Глубокий синий цвет стен, белые наличники, широкие свесы и водосток."
+    },
+    {
+      "file": "poddubye-135-04-svai.jpg",
+      "type": "editorial",
+      "photo": "docs/yandex-maps/stories/obekt-8-poddubye/bg-9x16/04.jpg",
+      "photoPos": "50% 50%",
+      "section": "Конструктив",
+      "title": "Дом на винтовых сваях",
+      "lead": "Двускатная кровля на кронштейнах, ровная геометрия и открытое свайное поле."
+    },
+    {
+      "file": "poddubye-135-05-cta.jpg",
+      "type": "cta",
+      "photo": "docs/yandex-maps/stories/obekt-8-poddubye/bg-9x16/05.jpg",
+      "photoPos": "50% 50%",
+      "section": "Каркас Комфорт",
+      "title": "Рассчитаем такой дом под ваш участок",
+      "bullets": [
+        "Фиксированная смета до старта работ",
+        "Оплата по этапам после приёмки",
+        "Гарантия 5 лет по договору"
+      ],
+      "ctaNote": "Все 9 фото и расчёт — по кнопке «Подробнее» ниже"
+    }
+  ]
+}
