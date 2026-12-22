@@ -328,6 +328,7 @@ function admin_nav(): array
         ],
         'Настройки' => [
             'settings.php' => ['Приём заявок', 'Почта, бот MAX, CRM'],
+            'yandex.php'   => ['Яндекс API',   'Вордстат, Директ и Метрика'],
             'users.php'    => ['Пользователи', 'Кто может входить'],
         ],
     ];
@@ -355,7 +356,7 @@ function layout_head(string $title, ?array $user = null, string $active = '', st
         foreach (admin_nav() as $group => $items) {
             $visible = [];
             foreach ($items as $file => $row) {
-                if ($file === 'users.php' && ($user['role'] ?? '') !== 'owner') continue;
+                if (in_array($file, ['users.php', 'settings.php', 'yandex.php'], true) && ($user['role'] ?? '') !== 'owner') continue;
                 $visible[$file] = $row;
             }
             if (!$visible) continue;

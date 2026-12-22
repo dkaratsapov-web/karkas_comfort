@@ -3,10 +3,10 @@
 > Единый файл передачи контекста между ИИ (Antigravity, Claude Code, Codex, Cursor, Gemini).
 > **Обязательное правило:** начинай каждую сессию с чтения этого файла и обновляй его в конце каждой значимой задачи перед коммитом.
 
-- **Обновлено:** 2026-12-18 (ИИ: Antigravity)
+- **Обновлено:** 2026-12-22 (ИИ: Antigravity)
 - **Репозиторий / ветка по умолчанию:** `dkaratsapov-web/karkas_comfort` / `claude/karkas-comfort-redesign-0zy3xi`
 - **Прочие ветки:** `claude/site-analysis-redesign-tfso59`, `assets/object-02-kurovo-photos`
-- **Последний зафиксированный коммит на GitHub:** `9a73353` (2026-12-16) — универсальный быстрый генератор Avito Ads (`gen-dom-pack.mjs`)
+- **Последний зафиксированный коммит на GitHub:** `acdbadc` (2026-12-18) — Сторис Яндекс Карт (Поддубье 135 м²)
 - **Боевой сайт:** https://каркаскомфорт.рф/ (`xn--80aa2abbmnbmggrx.xn--p1ai`) — статический сайт строительной компании (каркасные дома под ключ: Тверь, Тверская и Московская области)
 
 ## 1. Карта проекта и документация
@@ -31,6 +31,7 @@
 - **Playwright в облачной среде:** если заданы `PW_MODULE` и `PW_CHROME` — не сбрасывать
 - **Быстрый генератор пакетов Avito Ads (4 ресайза за ~9 сек):** `docs/avito/scripts/gen-dom.sh --config <dom.json>` (или `--stdin`, поддержка `--only 4x5,8x3` и контакт-листа `--sheet /tmp/<slug>-sheet.jpg`). На потоке субагентов не запускаем — всё в 1 проход.
 - **Быстрый генератор Сторис Яндекс Карт (6 слайдов 1080×1920 + превью-мокап за ~12 сек):** `docs/yandex-maps/stories/gen-story.sh --config docs/yandex-maps/stories/<slug>/story.json`.
+- **CLI контекстной рекламы (Яндекс Вордстат + Директ API v5/v501 + Метрика 113852042):** `karkas-ads` (`/home/agywork/.local/bin/karkas-ads` → `tools/direct/karkas-ads.py`). Работает через мост админки `/admin/ads-bridge.php` (`KARKAS_BRIDGE_URL` + `KARKAS_BRIDGE_TOKEN` в `~/.config/karkas-yandex/env`, вне git) или напрямую по OAuth-токенам. Все write-команды по умолчанию в `dry-run`, запуск/модерация/удаление заблокированы аппаратно.
 
 ## 3. Ключевые решения и строгие запреты
 - **Дизайн-система «Чертёж»:** холодная чертёжная бумага, графит, золото знака, размерная линия, локальный шрифт `Onest`. Без внешних CDN и сторонних фреймворков.
@@ -46,6 +47,10 @@
 - **Секреты и состояние сервера:** не коммитить и не затирать при деплое `api/config.php`, `api/admin-users.json`, `api/settings.json`, `api/leads.jsonl`, `api/leads-state.json`, `api/leads.csv`.
 
 ## 4. Последние изменения (сверху — свежие)
+- **2026-12-22 (Antigravity, Яндекс API в админке + полная база контекстолога и семантика):**
+  - В админке `каркаскомфорт.рф/admin/` добавлен раздел **«Яндекс API»** (`server/admin/yandex.php`, меню в `server/admin/_boot.php`, дефолты в `server/api/config.php`, документация в `docs/adminka.md`): поля для Яндекс Директ API v5/v501 (`direct_token`, `direct_login`, режим песочницы), Яндекс Вордстат API (прямой `api.wordstat.yandex.net` или Yandex Cloud Search API v2, регионы `14, 10819, 1`), Яндекс Метрика API (`113852042`, `metrika_token`), живая кнопка «Проверить все подключения» и генератор Bearer-ключа для защищённого моста `server/admin/ads-bridge.php` (с аппаратной блокировкой `resume`/`moderate`/`delete`/`unarchive`).
+  - В плагине `karkas-comfort` (v1.2.0) развёрнуты 2 профильных агента (`kk-direktolog`, `kk-semantik`) и 2 скилла (`kk-yandex-direct`, `kk-wordstat-semantics`), обновлены `plugin.json` и `rules/AGENTS.md`.
+  - Создана CLI-утилита `tools/direct/karkas-ads.py` (симлинк `/home/agywork/.local/bin/karkas-ads`) и стартовые файлы семантики ИЖС (`docs/direct/semantics/masks-tver.txt`, `masks-north-mo.txt`, `stop-words-izhs.txt`).
 - **2026-12-18 (Antigravity, Сторис для Яндекс Карт + диагностика РК Avito Ads `527820832`):**
   - Проверена живая РК `527820832` («На авито / Комбинированная»): после поднятия потолка `maxBid` с 25 ₽ до 60 ₽, чистки аудитории (оставлена `01a21e5a` «Жизненные события») и сокращения срока до 31.12 открутка ожила; выявлена автопауза креатива `975780319556742` (`target_unreachable` на `items/8523670161`).
   - Разработан конвейер оформления блока «Истории» для Яндекс Карт (`https://yandex.ru/maps/-/CXXdJEKz`), где 1 ветка = 1 реальный объект (`docs/yandex-maps/stories/README.md`, `gen-story-pack.mjs`, `gen-story.sh`): реальные фото `4:3` расширяются до `9:16` через **Higgsfield Nano Banana Pro** (без обрезания дома и без пустых полей), поверх накладываются Double-Bezel editorial-карточки в стиле «Чертёж».

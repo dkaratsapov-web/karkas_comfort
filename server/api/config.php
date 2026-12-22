@@ -60,4 +60,18 @@ return [
 
     // Защита от спама: не больше N заявок с одного IP за час.
     'rate_limit'    => 5,
+
+    // Интеграции Яндекс API (заполняются владельцем в админке: «Настройки → Яндекс API»).
+    // Токены хранятся только на сервере в api/settings.json и никогда не коммитятся в git.
+    'direct_token'      => '',
+    'direct_login'      => '',
+    'direct_sandbox'    => false,
+    'wordstat_provider' => 'direct',      // 'direct' (api.wordstat.yandex.net) или 'cloud' (Yandex Cloud Search API v2)
+    'wordstat_token'    => '',            // пусто = использовать direct_token
+    'wordstat_cloud_key'=> '',
+    'wordstat_folder_id'=> '',
+    'wordstat_regions'  => '14, 10819, 1', // Тверь, Тверская область, Москва и МО
+    'metrika_counter'   => '113852042',
+    'metrika_token'     => '',            // пусто = использовать direct_token
+    'ads_bridge_token'  => '',            // Bearer-ключ для защищённого CLI-моста /admin/ads-bridge.php
 ];
