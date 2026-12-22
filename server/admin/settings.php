@@ -43,6 +43,7 @@ if (post('action', 20) === 'save') {
         'max_token'        => post('max_token', 200) !== ''
             ? post('max_token', 200)
             : (string) ($now['max_token'] ?? ''),
+        'max_bot_username' => ltrim(post('max_bot_username', 80), '@'),
         'max_chat_id'      => post('max_chat_id', 60),
         'max_user_id'      => post('max_user_id', 60),
         'max_secret'       => (string) ($now['max_secret'] ?? ''),
@@ -170,6 +171,11 @@ if ($action === 'maxhook' || $action === 'maxoff') {
                 'bot_started', 'chat_title_changed',
             ]);
             $botName = (string) ($me['data']['name'] ?? $me['data']['first_name'] ?? 'бот');
+            $botUser = ltrim((string) ($me['data']['username'] ?? ''), '@');
+            if ($botUser !== '' && ($now['max_bot_username'] ?? '') === '') {
+                settings_save(['max_bot_username' => $botUser]);
+                $now['max_bot_username'] = $botUser;
+            }
             $maxHook = $r['ok'] && !empty($r['data']['success'])
                 ? 'Бот «' . $botName . '» подключён. Теперь добавьте его в рабочий чат и напишите там любое сообщение — чат сам появится в списке ниже, искать его номер не нужно.'
                 : 'Не получилось подключить: ' . ($r['error'] ?: (string) ($r['data']['message'] ?? 'MAX отказал'));
@@ -299,6 +305,7 @@ echo '<p class="muted">Токен берётся в кабинете MAX: Чат
 echo '<label>Токен бота<input type="password" name="max_token" value="" autocomplete="new-password" placeholder="'
     . (($now['max_token'] ?? '') !== '' ? 'сохранён — впишите новый, чтобы заменить' : 'из кабинета MAX')
     . '"><small>Токен не показывается. Пустое поле оставит прежний.</small></label>';
+echo '<label>Имя бота MAX (username для Mini App)<input name="max_bot_username" value="' . h((string) ($now['max_bot_username'] ?? '')) . '" autocomplete="off" placeholder="например, karkascomfort_bot"><small>Подтягивается сам при нажатии «Подключить бота». Нужен для кнопки открытия Mini App из бота и ссылок max.ru/&lt;bot&gt;?startapp=…</small></label>';
 $chats = json_read(API_DIR . '/max-chats.json');
 if ($chats) {
     echo '<label>Куда слать заявки<select name="max_chat_id">';

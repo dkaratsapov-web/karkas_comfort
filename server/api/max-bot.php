@@ -188,6 +188,33 @@ function target_set_if_empty(string $chatId): bool
     return true;
 }
 
+function is_staff_chat(string $chatId, array $conf, string $userId = ''): bool
+{
+    $staffChat = trim((string) ($conf['max_chat_id'] ?? ''));
+    $staffUser = trim((string) ($conf['max_user_id'] ?? ''));
+    if ($staffChat !== '' && $chatId !== '' && $chatId === $staffChat) return true;
+    if ($staffUser !== '' && $userId !== '' && $userId === $staffUser) return true;
+    if ($staffUser !== '' && $chatId !== '' && $chatId === $staffUser) return true;
+    return false;
+}
+
+function client_welcome_buttons(array $conf, string $domain): array
+{
+    $botUser = ltrim(trim((string) ($conf['max_bot_username'] ?? '')), '@');
+    $rows = [];
+    if ($botUser !== '') {
+        $rows[] = [[
+            'type'    => 'open_app',
+            'text'    => 'Рассчитать дом и проекты',
+            'web_app' => $botUser,
+        ]];
+    } else {
+        $rows[] = [['Рассчитать дом и проекты', null, 'https://' . $domain . '/max-app/']];
+    }
+    $rows[] = [['Построенные объекты', null, 'https://' . $domain . '/obekty/']];
+    return $rows;
+}
+
 /* ---------- разбор события ---------- */
 
 switch ($type) {
@@ -229,17 +256,25 @@ switch ($type) {
         $name   = (string) ($update['user']['first_name'] ?? $update['user']['name'] ?? '');
         chat_remember($chatId, $name, 'dialog');
         max_send($token, ['chat_id' => $chatId],
-            "Здравствуйте" . ($name !== '' ? ", $name" : '') . "! Это бот компании «Каркас Комфорт», каркасные дома в Твери и области.\n\n"
-            . "Напишите, что вас интересует: проект, цена, сроки, технология. Если нужен расчёт — оставьте номер телефона, перезвоним.");
+            "Здравствуйте" . ($name !== '' ? ", $name" : '') . "! Это «Каркас Комфорт» — строим каркасные дома в Твери, Тверской и Московской областях.\n\n"
+            . "Откройте мини-приложение кнопкой ниже: там калькулятор сметы за 5 шагов, 8 проектов с ценами и фото построенных домов. "
+            . "Либо напишите вопрос прямо сюда.",
+            client_welcome_buttons($conf, $domain));
         break;
     }
 
     case 'message_callback': {
-        $cbId    = (string) ($update['callback']['callback_id'] ?? '');
-        $payload = (string) ($update['callback']['payload'] ?? '');
-        $who     = trim((string) ($update['callback']['user']['first_name'] ?? '') . ' ' . (string) ($update['callback']['user']['last_name'] ?? ''));
+        $cbId     = (string) ($update['callback']['callback_id'] ?? '');
+        $cbChat   = (string) ($update['message']['recipient']['chat_id'] ?? $update['callback']['chat_id'] ?? '');
+        $cbUserId = (string) ($update['callback']['user']['user_id'] ?? '');
+        $payload  = (string) ($update['callback']['payload'] ?? '');
+        $who      = trim((string) ($update['callback']['user']['first_name'] ?? '') . ' ' . (string) ($update['callback']['user']['last_name'] ?? ''));
         if ($who === '') $who = (string) ($update['callback']['user']['username'] ?? 'сотрудник');
 
+        if (!is_staff_chat($cbChat, $conf, $cbUserId)) {
+            blog("отклонён callback из чужого чата chat=$cbChat user=$cbUserId");
+            break;
+        }
         if (!str_starts_with($payload, 'st:')) { blog("нажата кнопка без смысла: $payload"); break; }
         [, $status, $leadId] = array_pad(explode(':', $payload, 3), 3, '');
         if (!isset(MAX_STATUSES[$status]) || $leadId === '') { blog("непонятный статус: $payload"); break; }
@@ -259,35 +294,54 @@ switch ($type) {
     }
 
     case 'message_created': {
-        $msg    = $update['message'] ?? [];
-        $text   = trim((string) ($msg['body']['text'] ?? ''));
-        $chatId = (string) ($msg['recipient']['chat_id'] ?? '');
-        $kind   = (string) ($msg['recipient']['chat_type'] ?? 'dialog');
+        $msg      = $update['message'] ?? [];
+        $text     = trim((string) ($msg['body']['text'] ?? ''));
+        $chatId   = (string) ($msg['recipient']['chat_id'] ?? '');
+        $senderId = (string) ($msg['sender']['user_id'] ?? '');
+        $senderNm = trim((string) ($msg['sender']['first_name'] ?? '') . ' ' . (string) ($msg['sender']['last_name'] ?? ''));
+        if ($senderNm === '') $senderNm = (string) ($msg['sender']['name'] ?? $msg['sender']['username'] ?? 'клиент MAX');
+        $kind     = (string) ($msg['recipient']['chat_type'] ?? 'dialog');
         if ($chatId === '' || $text === '') break;
-        chat_remember($chatId, '', $kind === 'dialog' ? 'dialog' : $kind);
+        chat_remember($chatId, $kind === 'dialog' ? $senderNm : '', $kind === 'dialog' ? 'dialog' : $kind);
 
-        $cmd = mb_strtolower(ltrim($text, '/'));
+        $cmd     = mb_strtolower(ltrim($text, '/'));
+        $isStaff = is_staff_chat($chatId, $conf, $kind === 'dialog' ? $senderId : '');
 
         /* В общем чате бот молчит, пока к нему не обратились командой:
            иначе он влезал бы в каждую рабочую переписку. */
         if ($kind !== 'dialog' && !str_starts_with($text, '/')) break;
 
         if (in_array($cmd, ['start', 'начать', 'помощь', 'help'], true)) {
-            max_send($token, ['chat_id' => $chatId],
-                "Что умеет бот:\n"
-                . "/zayavki — последние пять заявок\n"
-                . "/novye — только новые\n"
-                . "/chat — идентификатор этого чата\n\n"
-                . "Заявки с сайта приходят сюда сами, с кнопками статусов.");
+            if ($isStaff) {
+                max_send($token, ['chat_id' => $chatId],
+                    "Служебный режим (рабочий чат):\n"
+                    . "/zayavki — последние пять заявок\n"
+                    . "/novye — только новые\n"
+                    . "/chat — идентификатор этого чата\n\n"
+                    . "Заявки с сайта и MAX Mini App приходят сюда с кнопками статусов.");
+            } else {
+                max_send($token, ['chat_id' => $chatId],
+                    "Здравствуйте! В мини-приложении «Каркас Комфорт» можно за 1 минуту рассчитать смету каркасного дома и посмотреть 8 проектов с ценами.",
+                    client_welcome_buttons($conf, $domain));
+            }
             break;
         }
 
-        if (in_array($cmd, ['chat', 'chatid', 'чат'], true)) {
+        /* Команда /chat разрешена только в групповых чатах или для сотрудников (чтобы настроить админку). */
+        if (in_array($cmd, ['chat', 'chatid', 'чат'], true) && ($isStaff || $kind !== 'dialog')) {
             max_send($token, ['chat_id' => $chatId], "Идентификатор этого чата: $chatId\nВпишите его в админке, если заявки должны приходить именно сюда.");
             break;
         }
 
+        /* 152-ФЗ: выгрузка заявок СТРОГО только в доверенном рабочем чате менеджеров! */
         if (in_array($cmd, ['zayavki', 'заявки', 'novye', 'новые'], true)) {
+            if (!$isStaff) {
+                blog("заблокирована попытка /$cmd из неавторизованного чата $chatId");
+                max_send($token, ['chat_id' => $chatId],
+                    "Для расчёта дома и подбора проекта откройте мини-приложение кнопкой ниже.",
+                    client_welcome_buttons($conf, $domain));
+                break;
+            }
             $onlyNew = in_array($cmd, ['novye', 'новые'], true);
             $leads   = leads_last(5, $onlyNew ? 'new' : null);
             if (!$leads) {
@@ -302,13 +356,23 @@ switch ($type) {
             break;
         }
 
-        /* Остальное — вопрос человека. Пока бот не консультирует,
-           поэтому честно говорим это и зовём к телефону, а не молчим. */
-        if ($kind === 'dialog') {
+        /* Клиентское сообщение в личку — пересылаем вопрос в рабочий чат менеджеров
+           и отвечаем клиенту с кнопкой мини-приложения. */
+        if ($kind === 'dialog' && !$isStaff) {
+            $staffTo = !empty($conf['max_chat_id'])
+                ? ['chat_id' => (string) $conf['max_chat_id']]
+                : (!empty($conf['max_user_id']) ? ['user_id' => (string) $conf['max_user_id']] : null);
+            if ($staffTo !== null) {
+                max_send($token, $staffTo,
+                    "Вопрос от клиента в боте MAX\n"
+                    . "От: $senderNm" . ($senderId !== '' ? " (user_id: $senderId)" : '') . "\n\n"
+                    . mb_substr($text, 0, 1500));
+            }
             max_send($token, ['chat_id' => $chatId],
-                "Записал ваш вопрос, скоро ответит специалист.\n\n"
-                . "Если удобнее голосом — позвоните: 8 (920) 171-69-69. Проекты и цены: https://каркаскомфорт.рф/proekty/");
-            blog("вопрос из диалога $chatId: " . mb_substr($text, 0, 120));
+                "Спасибо! Записал ваш вопрос и передал специалисту — ответим в ближайшее время.\n\n"
+                . "Пока ждёте, можете рассчитать смету в мини-приложении ниже или позвонить нам: 8 (920) 171-69-69.",
+                client_welcome_buttons($conf, $domain));
+            blog("вопрос из диалога $chatId ($senderNm): " . mb_substr($text, 0, 120));
         }
         break;
     }

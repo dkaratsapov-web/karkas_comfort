@@ -11,5 +11,6 @@
   "_мессенджеры": "Ссылки на мессенджеры. Пустая строка — кнопка в шапке и подвале остаётся без ссылки и просто открывает форму заявки.",
   "telegram": "",
   "max": "https://max.ru/u/f9LHodD0cOKKcpdE46yYjXMR_UssPlZ4D6zTfEXc15ZJ8GN385ht40KzJFs",
+  "maxBot": "",
   "vk": "https://vk.ru/karkascomfortsk"
 }

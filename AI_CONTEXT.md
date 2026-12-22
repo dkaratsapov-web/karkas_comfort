@@ -3,10 +3,10 @@
 > Единый файл передачи контекста между ИИ (Antigravity, Claude Code, Codex, Cursor, Gemini).
 > **Обязательное правило:** начинай каждую сессию с чтения этого файла и обновляй его в конце каждой значимой задачи перед коммитом.
 
-- **Обновлено:** 2026-12-22 (ИИ: Antigravity)
+- **Обновлено:** 2026-12-23 (ИИ: Antigravity)
 - **Репозиторий / ветка по умолчанию:** `dkaratsapov-web/karkas_comfort` / `claude/karkas-comfort-redesign-0zy3xi`
 - **Прочие ветки:** `claude/site-analysis-redesign-tfso59`, `assets/object-02-kurovo-photos`
-- **Последний зафиксированный коммит на GitHub:** `acdbadc` (2026-12-18) — Сторис Яндекс Карт (Поддубье 135 м²)
+- **Последний зафиксированный коммит на GitHub:** `6859ea2` (2026-12-23) — План MAX Mini App + трафика Директа (в следующем коммите — реализация MAX Mini App `/max-app/` + `/go-max/` + фикс 152-ФЗ)
 - **Боевой сайт:** https://каркаскомфорт.рф/ (`xn--80aa2abbmnbmggrx.xn--p1ai`) — статический сайт строительной компании (каркасные дома под ключ: Тверь, Тверская и Московская области)
 
 ## 1. Карта проекта и документация
@@ -51,6 +51,15 @@
   - В админке `каркаскомфорт.рф/admin/` добавлен раздел **«Яндекс API»** (`server/admin/yandex.php`, меню в `server/admin/_boot.php`, дефолты в `server/api/config.php`, документация в `docs/adminka.md`): поля для Яндекс Директ API v5/v501 (`direct_token`, `direct_login`, режим песочницы), Яндекс Вордстат API (прямой `api.wordstat.yandex.net` или Yandex Cloud Search API v2, регионы `14, 10819, 1`), Яндекс Метрика API (`113852042`, `metrika_token`), живая кнопка «Проверить все подключения» и генератор Bearer-ключа для защищённого моста `server/admin/ads-bridge.php` (с аппаратной блокировкой `resume`/`moderate`/`delete`/`unarchive`).
   - В плагине `karkas-comfort` (v1.2.0) развёрнуты 2 профильных агента (`kk-direktolog`, `kk-semantik`) и 2 скилла (`kk-yandex-direct`, `kk-wordstat-semantics`), обновлены `plugin.json` и `rules/AGENTS.md`.
   - Создана CLI-утилита `tools/direct/karkas-ads.py` (симлинк `/home/agywork/.local/bin/karkas-ads`) и стартовые файлы семантики ИЖС (`docs/direct/semantics/masks-tver.txt`, `masks-north-mo.txt`, `stop-words-izhs.txt`).
+- **2026-12-23 (Antigravity, MAX Mini App `/max-app/` + смарт-мост `/go-max/` + фикс 152-ФЗ в боте):**
+  - Закрыта критичная уязвимость 152-ФЗ в `server/api/max-bot.php`: команды `/zayavki`, `/novye`, `/chat` (в диалоге) и `message_callback` (`st:*`) теперь доступны строго из доверенного рабочего чата/пользователя (`is_staff_chat`, сверяет `max_chat_id` и `max_user_id`); обычным клиентам бот выдаёт кнопку мини-приложения `open_app` (`client_welcome_buttons`), а их текстовые вопросы в личке пересылает в рабочий чат менеджеров.
+  - В `server/api/max.php` добавлена поддержка нативных кнопок MAX (`type: open_app`) и криптографическая проверка подписи `WebApp.initData` (`max_verify_init_data` через HMAC-SHA256 `WebAppData`).
+  - В `server/api/lead.php` добавлена верификация `max_init_data`, сохранение `max_user_id`/`max_verified` в `leads.jsonl`, тегирование источника `MAX Mini App` и мгновенная автоотправка подтверждения со сметой обратно в личный чат клиента в MAX (`max_reply: true`).
+  - В `server/api/config.php` и `server/admin/settings.php` добавлено поле `max_bot_username` (автоматически подтягивается из `max_me` по кнопке «Подключить бота`); в `src/data/site.json` добавлен ключ `maxBot`.
+  - Создан генератор `tools/max-app/build-max-app.mjs` (подключён в `tools/build.mjs`), собирающий две standalone-страницы в стиле «Чертёж» с `noindex, nofollow`:
+    - `/max-app/` — полноценное MAX Mini App (Главная, Калькулятор сметы с разбивкой по этапам и похожими проектами, Каталог 8 проектов с фильтрами, Построенные объекты, шторка заявки 152-ФЗ), SDK `st.max.ru/js/max-web-app.js` (`ready`, `BackButton`, `HapticFeedback`), Яндекс.Метрика `113852042` (`maxapp_open`, `maxapp_calc_done`, `maxapp_project_view`, `maxapp_lead`, `lead`) и декодер `startapp=t_<base64url>` (`yclid`, `_ym_uid`, UTM).
+    - `/go-max/` — гибридный смарт-мост для Яндекс Директа: упаковывает `yclid`, `_ym_uid` и UTM в `startapp=t_...`, даёт кнопку входа в MAX Mini App и резервную кнопку расчёта прямо в браузере (для тех, у кого нет MAX) + юридический блок `ООО «Каркас Комфорт»`.
+  - Пройдены сборка `npm run pages`, `node tools/seo.mjs` (0 замечаний, 78 страниц), PHP-проверка и визуальный + функциональный прогон в Playwright Chromium (`390×844`).
 - **2026-12-23 (Antigravity, автофиды Яндекс Директа YML + CSV):**
   - Создан генератор `tools/direct/gen-feed.mjs` и встроен в `tools/build.mjs`: при каждой сборке сайта в `dist/feeds/` формируются `yandex-direct.xml` (валидный YML, 14 офферов по реальным ценам и комплектациям из `projects.json` + `pricing.json` в 3 категориях) и `yandex-direct.csv` (универсальный CSV UTF-8 BOM).
   - Для прохождения модерации смарт-баннеров и товарных РК в `tools/build.mjs` добавлено копирование чистых рендеров проектов (`viz`) в `dist/assets/img/clean/` ДО наложения водяных знаков; зеркальные копии и инструкция подключения лежат в `docs/direct/feeds/`.

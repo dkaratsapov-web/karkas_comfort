@@ -109,14 +109,20 @@ function max_answer(string $token, string $callbackId, ?string $newText = null, 
 }
 
 /** Клавиатура под сообщением.
- *  Кнопки задаём рядами: [[['Текст','payload'], …], …]
- *  Ссылка — ['Текст', null, 'https://…'] */
+ *  Кнопки задаём рядами:
+ *    - ['Текст', 'payload']                  -> callback
+ *    - ['Текст', null, 'https://...']        -> link
+ *    - ['type' => 'open_app', 'text' => ...] -> готовый объект кнопки MAX API */
 function max_keyboard(array $rows): array
 {
     $out = [];
     foreach ($rows as $row) {
         $line = [];
         foreach (array_slice($row, 0, 7) as $btn) {
+            if (is_array($btn) && isset($btn['type'])) {
+                $line[] = $btn;
+                continue;
+            }
             [$text, $payload, $url] = array_pad((array) $btn, 3, null);
             $line[] = $url
                 ? ['type' => 'link', 'text' => (string) $text, 'url' => (string) $url]
@@ -125,6 +131,49 @@ function max_keyboard(array $rows): array
         if ($line) $out[] = $line;
     }
     return ['type' => 'inline_keyboard', 'payload' => ['buttons' => $out]];
+}
+
+/** Проверка криптографической подписи MAX Bridge WebApp.initData (HMAC-SHA256).
+ *  Возвращает массив с распарсенными полями (включая user) или null при невалидной подписи. */
+function max_verify_init_data(string $initData, string $botToken, int $maxAge = 86400): ?array
+{
+    $initData = trim($initData);
+    if ($initData === '' || $botToken === '') return null;
+
+    $pairs = [];
+    $hash  = '';
+    foreach (explode('&', $initData) as $chunk) {
+        if ($chunk === '' || !str_contains($chunk, '=')) continue;
+        [$k, $v] = explode('=', $chunk, 2);
+        $kDec = rawurldecode($k);
+        $vDec = rawurldecode($v);
+        if ($kDec === 'hash') {
+            $hash = $vDec;
+        } else {
+            $pairs[$kDec] = $vDec;
+        }
+    }
+    if ($hash === '' || !$pairs) return null;
+
+    ksort($pairs, SORT_STRING);
+    $lines = [];
+    foreach ($pairs as $k => $v) {
+        $lines[] = $k . '=' . $v;
+    }
+    $checkString = implode("\n", $lines);
+    $secretKey   = hash_hmac('sha256', $botToken, 'WebAppData', true);
+    $expected    = hash_hmac('sha256', $checkString, $secretKey);
+    if (!hash_equals($expected, strtolower($hash))) return null;
+
+    $authDate = (int) ($pairs['auth_date'] ?? 0);
+    if ($maxAge > 0 && $authDate > 0 && abs(time() - $authDate) > $maxAge) {
+        return null;
+    }
+    if (isset($pairs['user']) && is_string($pairs['user'])) {
+        $u = json_decode($pairs['user'], true);
+        if (is_array($u)) $pairs['user'] = $u;
+    }
+    return $pairs;
 }
 
 /* ---------- события ---------- */

@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, cpSync, rmSync, ex
 import { createHash } from 'node:crypto';
 import { watermark } from './watermark.mjs';
 import { buildDirectFeeds } from './direct/gen-feed.mjs';
+import { buildMaxApp } from './max-app/build-max-app.mjs';
 
 /* Режим превью (GitHub Pages): PREVIEW=1 npm run build
    — сайт собирается в подпапку, закрывается от индексации,
@@ -1851,4 +1852,15 @@ const feedInfo = buildDirectFeeds({
   buildDate: today,
 });
 
-console.log(`${OUT}/: страниц ${built.length} (из них проектов ${projects.length}), фид Директа: ${feedInfo.count} офферов${PREVIEW ? ` · превью для ${SITE}` : ''}, версии статики css=${V.css} js=${V.main}`);
+/* ---------- MAX Mini App (/max-app/) и смарт-мост (/go-max/) ---------- */
+buildMaxApp({
+  projects,
+  cases,
+  pricing,
+  site,
+  siteOrigin: SITE,
+  outDir: OUT,
+  leadEndpoint: LEAD_ENDPOINT,
+});
+
+console.log(`${OUT}/: страниц ${built.length} (из них проектов ${projects.length}), фид Директа: ${feedInfo.count} офферов, MAX Mini App: /max-app/ + /go-max/${PREVIEW ? ` · превью для ${SITE}` : ''}, версии статики css=${V.css} js=${V.main}`);

@@ -163,12 +163,7 @@ $clean = static function ($value, int $max = 500): string {
 
 /* --- ловушка для ботов: поле скрыто от людей и должно быть пустым --- */
 if ($clean($data['website'] ?? '') !== '') {
-    /* Каналы перечисляем без текста ошибки: подробности нужны владельцу
-   в админке, а не случайному посетителю. Текст лежит в leads.jsonl. */
-echo json_encode([
-    'ok'   => true,
-    'sent' => ['mail' => $sent, 'telegram' => $telegram, 'max' => $max, 'crm' => $crm],
-], JSON_UNESCAPED_UNICODE);   // боту показываем успех
+    echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);   // боту показываем успех
     exit;
 }
 
@@ -209,9 +204,22 @@ $yclid    = preg_replace('/[^A-Za-z0-9._-]/', '', $clean($data['yclid'] ?? '', 1
 $gclid    = preg_replace('/[^A-Za-z0-9._-]/', '', $clean($data['gclid'] ?? '', 120)) ?? '';
 $ym_uid   = preg_replace('/\D+/', '', $clean($data['ym_uid'] ?? '', 40)) ?? '';
 $av_uid   = preg_replace('/[^A-Za-z0-9._-]/', '', $clean($data['av_uid'] ?? '', 80)) ?? '';
+$max_user_id = '';
+$max_verified = false;
+$rawInitData = is_string($data['max_init_data'] ?? null) ? (string) $data['max_init_data'] : '';
+if ($rawInitData !== '' && !empty($config['max_token'])) {
+    $verified = max_verify_init_data($rawInitData, (string) $config['max_token']);
+    if ($verified !== null && !empty($verified['user']['id'])) {
+        $max_user_id  = (string) $verified['user']['id'];
+        $max_verified = true;
+    }
+}
 $device   = device_from_ua((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
 $place    = place_by_ip($ip);
 $source   = source_label($utm, $referrer);
+if ($page === '/max-app/' || str_starts_with($page, '/max-app')) {
+    $source = $source === 'прямой заход' ? 'MAX Mini App' : 'MAX Mini App · ' . $source;
+}
 
 /* --- письмо --- */
 $when = date('d.m.Y H:i');
@@ -476,6 +484,8 @@ $record  = [
     'gclid'   => $gclid,
     'ym_uid'  => $ym_uid,
     'av_uid'  => $av_uid,
+    'max_user_id' => $max_user_id,
+    'max_verified' => $max_verified,
     'consent' => $consent_note,   // какое согласие дано и когда (время — в 'at')
     'test'    => !empty($data['test']),
     'sent'    => ['mail' => $sent, 'telegram' => $telegram, 'max' => $max, 'crm' => $crm],
@@ -516,9 +526,23 @@ if (!$stored && !$sent && !$telegram && !$max && !$crm) {
     fail('Заявка не сохранилась. Позвоните, пожалуйста: 8 (920) 171-69-69', 502);
 }
 
+/* Если заявка пришла из MAX Mini App с подтверждённой подписью initData —
+   сразу присылаем клиенту в личный чат MAX подтверждение и его расчёт. */
+if ($max_verified && $max_user_id !== '' && !empty($config['max_token']) && empty($data['test'])) {
+    $replyLines = [
+        "Здравствуйте, {$name}! Ваша заявка в «Каркас Комфорт» принята.",
+    ];
+    if ($project !== '') $replyLines[] = "Запрос: {$project}";
+    if ($message !== '') $replyLines[] = "Параметры: {$message}";
+    $replyLines[] = "";
+    $replyLines[] = "Инженер изучит параметры и свяжется с вами по телефону {$phone}. Если удобнее позвонить первыми: 8 (920) 171-69-69.";
+    @max_send((string) $config['max_token'], ['user_id' => $max_user_id], implode("\n", $replyLines));
+}
+
 /* Каналы перечисляем без текста ошибки: подробности нужны владельцу
    в админке, а не случайному посетителю. Текст лежит в leads.jsonl. */
 echo json_encode([
     'ok'   => true,
     'sent' => ['mail' => $sent, 'telegram' => $telegram, 'max' => $max, 'crm' => $crm],
+    'max_reply' => $max_verified,
 ], JSON_UNESCAPED_UNICODE);
