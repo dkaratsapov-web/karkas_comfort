@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { watermark } from './watermark.mjs';
+import { buildDirectFeeds } from './direct/gen-feed.mjs';
 
 /* Режим превью (GitHub Pages): PREVIEW=1 npm run build
    — сайт собирается в подпапку, закрывается от индексации,
@@ -502,6 +503,13 @@ mkdirSync(`${OUT}/assets/img/clean`, { recursive: true });
 for (const st of flight.stops || []) {
   for (const f of [st.src, small(st.src)]) {
     if (existsSync(`assets/img/photos/${f}`)) cpSync(`assets/img/photos/${f}`, `${OUT}/assets/img/clean/${f}`);
+  }
+}
+/* Чистые рендеры проектов без водяного знака — для товарного фида Яндекс Директа
+   (модерация смарт-баннеров и товарных РК отклоняет картинки с водяными знаками). */
+for (const p of projects) {
+  for (const fn of (p.viz || []).slice(0, 4)) {
+    if (existsSync(`assets/img/photos/${fn}`)) cpSync(`assets/img/photos/${fn}`, `${OUT}/assets/img/clean/${fn}`);
   }
 }
 await watermark(`${OUT}/assets/img/photos`);
@@ -1833,4 +1841,14 @@ ${built.map((b) => `  <url>
 </urlset>
 `);
 
-console.log(`${OUT}/: страниц ${built.length} (из них проектов ${projects.length})${PREVIEW ? ` · превью для ${SITE}` : ''}, версии статики css=${V.css} js=${V.main}`);
+/* ---------- фиды Яндекс Директа (YML + CSV) ---------- */
+const feedInfo = buildDirectFeeds({
+  projects,
+  pricing,
+  siteOrigin: SITE,
+  outDir: OUT,
+  mirrorDir: process.env.MIRROR_FEEDS === '1' ? 'docs/direct/feeds' : null,
+  buildDate: today,
+});
+
+console.log(`${OUT}/: страниц ${built.length} (из них проектов ${projects.length}), фид Директа: ${feedInfo.count} офферов${PREVIEW ? ` · превью для ${SITE}` : ''}, версии статики css=${V.css} js=${V.main}`);
