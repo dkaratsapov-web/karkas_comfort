@@ -3,10 +3,10 @@
 > Единый файл передачи контекста между ИИ (Antigravity, Claude Code, Codex, Cursor, Gemini).
 > **Обязательное правило:** начинай каждую сессию с чтения этого файла и обновляй его в конце каждой значимой задачи перед коммитом.
 
-- **Обновлено:** 2026-12-23 (ИИ: Antigravity)
+- **Обновлено:** 2026-12-25 (ИИ: Antigravity)
 - **Репозиторий / ветка по умолчанию:** `dkaratsapov-web/karkas_comfort` / `claude/karkas-comfort-redesign-0zy3xi`
 - **Прочие ветки:** `claude/site-analysis-redesign-tfso59`, `assets/object-02-kurovo-photos`
-- **Последний зафиксированный коммит на GitHub:** `6859ea2` (2026-12-23) — План MAX Mini App + трафика Директа (в следующем коммите — реализация MAX Mini App `/max-app/` + `/go-max/` + фикс 152-ФЗ)
+- **Последний зафиксированный коммит на GitHub:** `8f9d666` (2026-12-23) — MAX Mini App (`/max-app/`), смарт-мост (`/go-max/`) и защита 152-ФЗ в боте MAX (в следующем коммите — полный конкурентный анализ ИЖС Твери/МО + `hartwood.ru` в MD и PDF)
 - **Боевой сайт:** https://каркаскомфорт.рф/ (`xn--80aa2abbmnbmggrx.xn--p1ai`) — статический сайт строительной компании (каркасные дома под ключ: Тверь, Тверская и Московская области)
 
 ## 1. Карта проекта и документация
@@ -51,6 +51,10 @@
   - В админке `каркаскомфорт.рф/admin/` добавлен раздел **«Яндекс API»** (`server/admin/yandex.php`, меню в `server/admin/_boot.php`, дефолты в `server/api/config.php`, документация в `docs/adminka.md`): поля для Яндекс Директ API v5/v501 (`direct_token`, `direct_login`, режим песочницы), Яндекс Вордстат API (прямой `api.wordstat.yandex.net` или Yandex Cloud Search API v2, регионы `14, 10819, 1`), Яндекс Метрика API (`113852042`, `metrika_token`), живая кнопка «Проверить все подключения» и генератор Bearer-ключа для защищённого моста `server/admin/ads-bridge.php` (с аппаратной блокировкой `resume`/`moderate`/`delete`/`unarchive`).
   - В плагине `karkas-comfort` (v1.2.0) развёрнуты 2 профильных агента (`kk-direktolog`, `kk-semantik`) и 2 скилла (`kk-yandex-direct`, `kk-wordstat-semantics`), обновлены `plugin.json` и `rules/AGENTS.md`.
   - Создана CLI-утилита `tools/direct/karkas-ads.py` (симлинк `/home/agywork/.local/bin/karkas-ads`) и стартовые файлы семантики ИЖС (`docs/direct/semantics/masks-tver.txt`, `masks-north-mo.txt`, `stop-words-izhs.txt`).
+- **2026-12-25 (Antigravity + 4 профильных агента `kk-seo`, `kk-traffic-strategist`, `kk-smm`, `kk-copywriter` — полный конкурентный анализ Твери/МО и `hartwood.ru`):**
+  - Проведено автоматическое сканирование и ручной разбор 18 живых сайтов конкурентов Твери, Тверской области и севера МО (включая все 46 URL, комплектации, цены, деревни и юрлицо главного конкурента **Hartwood `hartwood.ru`**), соцсетей, геосервисов и ИИ-поиска.
+  - Ключевые критические находки: (1) ООО «Каркас Комфорт» с июля 2024 г. уже зарегистрировано на `строим.дом.рф` (**ID 4155**, эскроу Банк ДОМ.РФ, 0 нарушений) + Домклик, но на сайте об этом не сказано; (2) старый домен `karkascomfort.ru` до сих пор отдаёт `HTTP 200` без 301-редиректа, и есть NAP-конфликт офиса (`31` на сайте vs `37` в ЕИСЖС); (3) Hartwood строит в тех же деревнях (Неготино, Колесниково, Олбово), его `Barn 103 м² от 6,29 млн ₽` — это коробка без сетей и ремонта (фанера 12 мм, REHAU 60 мм → ~8,5–9,5 млн до заезда), а наш `Павлинов 105 м² за 7,83 млн ₽` уже включает сети, скважину, СБО, фанеру 20 мм, стяжку 70 мм с тёплым полом и чистовую отделку; (4) у нас монополия на `Avito Pixel` (1 из 18) и нативное `MAX Mini App` (1 из 18), а GEO/ИИ-поиск, MAX-канал, Дзен, Rutube и Лесстрой в Твери свободны.
+  - Сохранены и запушены полный отчёт `docs/competitors/competitor-analysis-tver-2026-12.md`, 10-слайдовая брендированная PDF-презентация «Чертёж» `docs/competitors/competitor-analysis-tver-2026-12.pdf` и её генератор `tools/gen-competitor-report-pdf.mjs`.
 - **2026-12-23 (Antigravity, MAX Mini App `/max-app/` + смарт-мост `/go-max/` + фикс 152-ФЗ в боте):**
   - Закрыта критичная уязвимость 152-ФЗ в `server/api/max-bot.php`: команды `/zayavki`, `/novye`, `/chat` (в диалоге) и `message_callback` (`st:*`) теперь доступны строго из доверенного рабочего чата/пользователя (`is_staff_chat`, сверяет `max_chat_id` и `max_user_id`); обычным клиентам бот выдаёт кнопку мини-приложения `open_app` (`client_welcome_buttons`), а их текстовые вопросы в личке пересылает в рабочий чат менеджеров.
   - В `server/api/max.php` добавлена поддержка нативных кнопок MAX (`type: open_app`) и криптографическая проверка подписи `WebApp.initData` (`max_verify_init_data` через HMAC-SHA256 `WebAppData`).
