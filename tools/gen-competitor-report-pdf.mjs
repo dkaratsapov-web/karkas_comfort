@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Генератор брендированной PDF-презентации (16:9, 10 слайдов)
- * «Конкурентный анализ ИЖС: Тверь, Тверская область и север МО»
- * Дизайн-система: «Чертёж» (чертёжная бумага, графит, хвойный, золото размерных линий, Onest).
+ * Генератор наглядного аналитического отчёта (A4 книжный, 8 страниц)
+ * «Анализ конкурентов: каркасные и загородные дома в Твери и области»
+ * Простой человеческий язык, крупные шрифты, наглядные диаграммы и сравнения.
  *
  * Запуск:
  *   LD_LIBRARY_PATH="/home/agywork/.local/chrome-libs/usr/lib/x86_64-linux-gnu:/home/agywork/.local/chrome-libs/lib/x86_64-linux-gnu" \
  *   NODE_PATH="/home/agywork/projects/-tourism/tools/web/node_modules" \
- *   node tools/gen-competitor-report-pdf.mjs [--sheet /tmp/competitors-pdf-qa.jpg]
+ *   node tools/gen-competitor-report-pdf.mjs [--sheet /tmp/competitors-pdf-v2-qa.jpg]
  */
 
 import fs from 'node:fs';
@@ -30,32 +30,36 @@ const logoB64 = fs.existsSync(FAVICON_SVG) ? fs.readFileSync(FAVICON_SVG).toStri
 const sheetIdx = process.argv.indexOf('--sheet');
 const sheetOut = sheetIdx !== -1 ? process.argv[sheetIdx + 1] : '';
 
-const TOTAL = 10;
+const TOTAL = 8;
 
-function slideHeader(num, tag, title, dark = false) {
+function header(num, section, title) {
   return `
-  <div class="sh ${dark ? 'sh--dark' : ''}">
-    <div class="sh-top">
-      <div class="dim ${dark ? 'dim--dark' : ''}"><span>${tag}</span></div>
-      <div class="sh-meta">${String(num).padStart(2, '0')} / ${String(TOTAL).padStart(2, '0')} · КАРКАС КОМФОРТ</div>
+  <div class="ph">
+    <div class="ph-row">
+      <div class="ph-sec"><span>${section}</span></div>
+      <div class="ph-num">Стр. ${num} из ${TOTAL}</div>
     </div>
-    <h2 class="sh-title">${title}</h2>
+    <h2>${title}</h2>
   </div>`;
 }
 
-function slideFooter(left = 'ООО «Каркас Комфорт» · каркаскомфорт.рф · Анализ рынка Твери и севера МО', dark = false) {
+function footer() {
   return `
-  <div class="sf ${dark ? 'sf--dark' : ''}">
-    <span>${left}</span>
-    <span>Декабрь 2026 · План Q1–Q2 2027</span>
+  <div class="pf">
+    <span>ООО «Каркас Комфорт» · каркаскомфорт.рф</span>
+    <span>Анализ конкурентов · Тверь и область · Декабрь 2026</span>
   </div>`;
 }
+
+const dotOk = '<span class="dot dot--ok" title="Есть">✓</span>';
+const dotNo = '<span class="dot dot--no" title="Нет">–</span>';
+const dotWarn = '<span class="dot dot--warn" title="Есть, но не показано">!</span>';
 
 const html = `<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Конкурентный анализ ИЖС Тверь и область — Каркас Комфорт</title>
+<title>Анализ конкурентов в Твери и области — Каркас Комфорт</title>
 <style>
   @font-face {
     font-family: 'Onest';
@@ -63,962 +67,881 @@ const html = `<!doctype html>
     font-weight: 300 800;
     font-style: normal;
   }
-  @page { size: 1280px 720px; margin: 0; }
+  @page { size: 794px 1123px; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1E4A35;
-    --brand-deep: #133123;
-    --brand-tint: #E5EEE8;
+    --brand-deep: #143324;
+    --brand-soft: #E9F2EC;
     --gold: #C78A2B;
-    --gold-light: #E2AB46;
-    --gold-tint: #FBF4E5;
-    --dark: #151916;
-    --dark-card: #1E2420;
-    --dark-line: rgba(255,255,255,.12);
-    --paper: #F5F6F2;
+    --gold-light: #E4B04F;
+    --gold-soft: #FBF4E6;
+    --dark: #161A17;
+    --dark-card: #202622;
+    --paper: #F7F8F5;
     --white: #FFFFFF;
-    --ink: #161A18;
-    --ink2: #3A423D;
-    --muted: #626B64;
-    --line: #CFD6CE;
-    --line-soft: #E3E7E1;
-    --danger: #A62B2B;
-    --danger-tint: #FBECEC;
-    --ok: #1E6B42;
-    --ok-tint: #E6F4EC;
-    --warn: #9A6412;
-    --warn-tint: #FDF3DF;
+    --ink: #171B18;
+    --ink2: #3A433D;
+    --muted: #667068;
+    --line: #D5DCD4;
+    --line-soft: #E7EBE6;
+    --ok: #1D6E42;
+    --ok-soft: #E7F5ED;
+    --bad: #B33131;
+    --bad-soft: #FCEEEE;
+    --warn: #A16711;
+    --warn-soft: #FEF3DE;
   }
   body {
     font-family: 'Onest', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #0f1210;
+    background: #111;
     color: var(--ink);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .slide {
-    width: 1280px;
-    height: 720px;
+  .page {
+    width: 794px;
+    height: 1123px;
     position: relative;
     overflow: hidden;
     page-break-after: always;
     break-after: page;
-    background-color: var(--paper);
-    background-image:
-      linear-gradient(to right, rgba(22,26,24,.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(22,26,24,.045) 1px, transparent 1px);
-    background-size: 40px 40px;
-    padding: 32px 44px 42px;
+    background: var(--paper);
+    padding: 40px 44px 52px;
     display: flex;
     flex-direction: column;
   }
-  .slide--dark {
-    background-color: var(--dark);
-    color: #F4F5F0;
-    background-image:
-      linear-gradient(to right, rgba(255,255,255,.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255,255,255,.04) 1px, transparent 1px);
-    background-size: 40px 40px;
+  .page--cover {
+    background: var(--paper);
+    padding: 0;
   }
-  .corner { position: absolute; width: 16px; height: 16px; border-color: var(--gold); border-style: solid; opacity: .75; }
-  .c-tl { top: 14px; left: 14px; border-width: 1.5px 0 0 1.5px; }
-  .c-tr { top: 14px; right: 14px; border-width: 1.5px 1.5px 0 0; }
-  .c-bl { bottom: 14px; left: 14px; border-width: 0 0 1.5px 1.5px; }
-  .c-br { bottom: 14px; right: 14px; border-width: 0 1.5px 1.5px 0; }
 
-  .sh { margin-bottom: 16px; }
-  .sh-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
-  .dim { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); flex: 1; }
-  .dim::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
-  .dim::after { content: ''; height: 1px; flex: 1; background: var(--line); }
-  .dim--dark { color: var(--gold-light); }
-  .dim--dark::after { background: var(--dark-line); }
-  .sh-meta { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .05em; white-space: nowrap; }
-  .sh--dark .sh-meta { color: #95A096; }
-  .sh-title { font-size: 27px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; color: var(--ink); }
-  .sh--dark .sh-title { color: #F5F6F2; }
+  /* Page header & footer */
+  .ph { margin-bottom: 18px; }
+  .ph-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 8px; }
+  .ph-sec { display: flex; align-items: center; gap: 9px; flex: 1; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--brand); }
+  .ph-sec::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+  .ph-sec::after { content: ''; height: 1px; flex: 1; background: var(--line); }
+  .ph-num { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .ph h2 { font-size: 25px; font-weight: 800; line-height: 1.18; letter-spacing: -.02em; color: var(--ink); }
 
-  .sf {
-    position: absolute; left: 44px; right: 44px; bottom: 16px;
+  .pf {
+    position: absolute; left: 44px; right: 44px; bottom: 20px;
     display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
-    border-top: 1px solid var(--line-soft); padding-top: 7px;
+    border-top: 1px solid var(--line-soft); padding-top: 8px;
   }
-  .sf--dark { color: #8A948B; border-top-color: var(--dark-line); }
 
-  .body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  /* Typography & cards */
+  p { font-size: 13.5px; line-height: 1.48; color: var(--ink2); }
+  strong { color: var(--ink); }
+  .lead { font-size: 14.5px; line-height: 1.5; color: var(--ink2); margin-bottom: 16px; }
   .card {
-    background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
-    box-shadow: 0 2px 8px rgba(22,26,24,.035);
+    background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
   }
-  .card--dark { background: var(--dark-card); border-color: var(--dark-line); color: #EEF1EC; }
-  .card--brand { background: var(--brand); border-color: var(--brand-deep); color: #F5F7F4; }
-  .card--gold { background: var(--gold-tint); border-color: #E5C890; }
-  .card--danger { background: var(--danger-tint); border-color: #E7BABA; }
-  .card--ok { background: var(--ok-tint); border-color: #B4DBC4; }
+  .card--brand { background: var(--brand); border-color: var(--brand-deep); color: #F4F7F4; }
+  .card--brand p, .card--brand li { color: #DCE5DF; }
+  .card--brand strong { color: #fff; }
+  .card--dark { background: var(--dark); border-color: #2A312C; color: #F4F5F0; }
+  .card--dark p, .card--dark li { color: #CBD3CC; }
+  .card--dark strong { color: #fff; }
+  .card--gold { background: var(--gold-soft); border-color: #E6CA93; }
+  .card--ok { background: var(--ok-soft); border-color: #B6DEC6; }
+  .card--bad { background: var(--bad-soft); border-color: #EBBDBD; }
 
-  .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--gold); margin-bottom: 5px; }
-  .card--brand .kicker { color: var(--gold-light); }
-  .card h3 { font-size: 15.5px; font-weight: 700; line-height: 1.25; margin-bottom: 6px; }
-  .card p, .card li { font-size: 12.8px; line-height: 1.4; color: var(--ink2); }
-  .card--dark p, .card--dark li, .card--brand p, .card--brand li { color: #D7DDD7; }
-  .card ul { padding-left: 16px; display: grid; gap: 4px; }
-  .card li strong { color: var(--ink); }
-  .card--dark li strong, .card--brand li strong { color: #FFFFFF; }
+  .sec-label { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+  .card h3 { font-size: 16px; font-weight: 700; line-height: 1.25; margin-bottom: 8px; color: var(--ink); }
+  .card--brand h3, .card--dark h3 { color: #fff; }
 
-  .badge {
-    display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1.3;
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+
+  ul.clean { list-style: none; display: grid; gap: 7px; }
+  ul.clean li { position: relative; padding-left: 18px; font-size: 13.2px; line-height: 1.44; color: var(--ink2); }
+  ul.clean li::before { content: '•'; position: absolute; left: 3px; top: 0; color: var(--gold); font-weight: 800; }
+  ul.check li::before { content: '✓'; color: var(--ok); left: 0; }
+  ul.cross li::before { content: '✕'; color: var(--bad); left: 0; font-size: 12px; }
+  .card--brand ul.clean li, .card--dark ul.clean li { color: #DCE4DE; }
+  .card--brand ul.check li::before { color: var(--gold-light); }
+
+  /* Bar charts */
+  .bars { display: grid; gap: 9px; }
+  .bar-row { display: grid; grid-template-columns: 158px 1fr 58px; align-items: center; gap: 10px; font-size: 13px; }
+  .bar-name { font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 18px; background: #ECEFE9; border-radius: 6px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 6px; background: #7D8E82; }
+  .bar-fill--me { background: var(--brand); }
+  .bar-fill--hw { background: var(--gold); }
+  .bar-fill--top { background: #2D5D7B; }
+  .bar-val { font-weight: 800; text-align: right; color: var(--ink); font-size: 13px; }
+
+  /* Clean tables */
+  table { width: 100%; border-collapse: collapse; background: var(--white); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th { background: var(--dark); color: #F5F6F2; font-size: 12px; font-weight: 700; text-align: left; padding: 9px 11px; }
+  td { padding: 8px 11px; border-top: 1px solid var(--line-soft); font-size: 12.6px; line-height: 1.38; vertical-align: middle; color: var(--ink2); }
+  tr.tr-me td { background: var(--brand-soft); color: var(--ink); }
+  tr.tr-hw td { background: var(--gold-soft); }
+
+  /* Dots for simple matrix */
+  .dot {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-weight: 800;
   }
-  .b-ok { background: var(--ok-tint); color: var(--ok); }
-  .b-no { background: var(--danger-tint); color: var(--danger); }
-  .b-warn { background: var(--warn-tint); color: var(--warn); }
-  .b-gold { background: var(--gold); color: #141714; }
-  .b-brand { background: var(--brand); color: #fff; }
-  .b-muted { background: #EAEDE9; color: var(--muted); }
+  .dot--ok { background: var(--ok-soft); color: var(--ok); }
+  .dot--no { background: var(--bad-soft); color: var(--bad); }
+  .dot--warn { background: var(--warn-soft); color: var(--warn); }
 
-  table { width: 100%; border-collapse: collapse; background: var(--white); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 11.6px; }
-  th { background: var(--dark); color: #F5F6F2; text-align: left; padding: 7px 9px; font-weight: 700; font-size: 11px; letter-spacing: .02em; }
-  td { padding: 6px 9px; border-top: 1px solid var(--line-soft); vertical-align: middle; line-height: 1.3; }
-  tr.row-me td { background: #EAF3EC; font-weight: 600; }
-  tr.row-hw td { background: #FDF6E7; }
-
-  .num-big { font-size: 32px; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; color: var(--gold-light); }
-  .num-lbl { font-size: 12px; color: #BCC5BC; margin-top: 4px; line-height: 1.3; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+  .pill--ok { background: var(--ok-soft); color: var(--ok); }
+  .pill--bad { background: var(--bad-soft); color: var(--bad); }
+  .pill--gold { background: var(--gold); color: #161A17; }
+  .pill--brand { background: var(--brand); color: #fff; }
+  .pill--muted { background: #E9ECE7; color: var(--muted); }
 </style>
 </head>
 <body>
 
-<!-- ==================== СЛАЙД 1: ТИТУЛЬНЫЙ ==================== -->
-<section class="slide slide--dark" style="justify-content:space-between;padding:42px 54px 48px;">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-
-  <div style="display:flex;align-items:center;justify-content:space-between;">
-    <div style="display:flex;align-items:center;gap:12px;">
-      ${logoB64 ? `<img src="data:image/svg+xml;base64,${logoB64}" style="width:36px;height:36px;border-radius:8px;background:#fff;padding:4px;">` : ''}
-      <div>
-        <div style="font-size:15px;font-weight:800;letter-spacing:.04em;color:#fff;">КАРКАС КОМФОРТ</div>
-        <div style="font-size:11.5px;color:#9BA59C;">каркаскомфорт.рф · ООО «Каркас Комфорт» · Тверь, ТО и Север МО</div>
+<!-- ==================== СТРАНИЦА 1: ОБЛОЖКА + ГЛАВНОЕ ЗА 1 МИНУТУ ==================== -->
+<section class="page page--cover">
+  <!-- Тёмная шапка обложки -->
+  <div style="background:var(--dark);color:#fff;padding:38px 44px 36px;position:relative;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        ${logoB64 ? `<img src="data:image/svg+xml;base64,${logoB64}" style="width:36px;height:36px;border-radius:8px;background:#fff;padding:4px;">` : ''}
+        <div>
+          <div style="font-size:15px;font-weight:800;letter-spacing:.04em;">КАРКАС КОМФОРТ</div>
+          <div style="font-size:12px;color:#9EA89F;">каркаскомфорт.рф · Тверь, Тверская область и север МО</div>
+        </div>
       </div>
+      <span class="pill pill--gold">Декабрь 2026</span>
     </div>
-    <div class="badge b-gold" style="font-size:12px;padding:5px 12px;">СТРАТЕГИЧЕСКИЙ РАЗБОР · 2026–2027</div>
-  </div>
 
-  <div style="max-width:980px;">
-    <div class="dim dim--dark" style="margin-bottom:16px;max-width:680px;"><span>Глубокое исследование конкурентов, каналов и рынка ИЖС</span></div>
-    <h1 style="font-size:48px;font-weight:800;line-height:1.08;letter-spacing:-.025em;color:#fff;margin-bottom:18px;">
-      Конкурентный анализ рынка каркасных домов: <span style="color:var(--gold-light);">Тверь, область и север МО</span>
+    <h1 style="font-size:35px;font-weight:800;line-height:1.12;letter-spacing:-.02em;margin-bottom:14px;">
+      Анализ конкурентов:<br><span style="color:var(--gold-light);">каркасные дома в Твери и области</span>
     </h1>
-    <p style="font-size:17px;line-height:1.48;color:#C4CCC4;max-width:860px;">
-      Детальный разбор 18 живых сайтов конкурентов (включая обязательный аудит <strong style="color:#fff;">hartwood.ru</strong>),
-      соцсетей, платного трафика, SEO/GEO и геосервисов. Честное сравнение цен, наше текущее место на рынке
-      и пошаговая дорожная карта выхода в ТОП-3 региона в Q1–Q2 2027.
+    <p style="font-size:15px;line-height:1.5;color:#C8D0C8;max-width:650px;">
+      Проверили 18 строительных компаний региона, подробно разобрали главного конкурента <strong style="color:#fff;">Hartwood (hartwood.ru)</strong>, сравнили цены, сайты, соцсети, Яндекс Карты и рекламу — и собрали понятный план действий на полгода.
     </p>
   </div>
 
-  <div class="grid-4">
-    <div class="card card--dark" style="padding:16px 18px;">
-      <div class="num-big">18</div>
-      <div class="num-lbl">живых конкурентов просканировано (Тверь, ТО, Север МО и федералы)</div>
+  <!-- Нижняя светлая часть: Оглавление + 4 главных вывода -->
+  <div style="padding:28px 44px 48px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <div class="sec-label" style="color:var(--brand);margin-bottom:8px;">Что внутри документа</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px 20px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 18px;font-size:13px;">
+        <div><strong>Стр. 2</strong> · Наше место на рынке и топ конкурентов Твери</div>
+        <div><strong>Стр. 6</strong> · Соцсети, видео и подъём Яндекс Карт до 4.7+</div>
+        <div><strong>Стр. 3</strong> · Главный конкурент: разбор Hartwood</div>
+        <div><strong>Стр. 7</strong> · Тренды 2027 и стоимость заявки по рекламе</div>
+        <div><strong>Стр. 4</strong> · Честное сравнение по деньгам (до заезда)</div>
+        <div><strong>Стр. 8</strong> · Пошаговый план на полгода + 5 решений</div>
+        <div><strong>Стр. 5</strong> · Сайты и поиск: таблица «у кого что есть»</div>
+        <div style="color:var(--muted);">Все факты проверены по сайтам, реестрам и картам</div>
+      </div>
     </div>
-    <div class="card card--dark" style="padding:16px 18px;">
-      <div class="num-big">46 URL</div>
-      <div class="num-lbl">полный разбор <strong>hartwood.ru</strong>: цены, конструктив, деревни и SEO-дыры</div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+      <div style="background:var(--dark);color:#fff;border-radius:10px;padding:12px 14px;">
+        <div style="font-size:24px;font-weight:800;color:var(--gold-light);line-height:1.1;">18</div>
+        <div style="font-size:11.5px;color:#C2CBC3;margin-top:3px;">компаний Твери, области и МО изучили</div>
+      </div>
+      <div style="background:var(--dark);color:#fff;border-radius:10px;padding:12px 14px;">
+        <div style="font-size:24px;font-weight:800;color:var(--gold-light);line-height:1.1;">46 стр.</div>
+        <div style="font-size:11.5px;color:#C2CBC3;margin-top:3px;">разобрали сайт Hartwood до смет и деревень</div>
+      </div>
+      <div style="background:var(--dark);color:#fff;border-radius:10px;padding:12px 14px;">
+        <div style="font-size:24px;font-weight:800;color:var(--gold-light);line-height:1.1;">1 из 18</div>
+        <div style="font-size:11.5px;color:#C2CBC3;margin-top:3px;">только у нас пиксель Авито и MAX Mini App</div>
+      </div>
+      <div style="background:var(--dark);color:#fff;border-radius:10px;padding:12px 14px;">
+        <div style="font-size:24px;font-weight:800;color:var(--gold-light);line-height:1.1;">ID 4155</div>
+        <div style="font-size:11.5px;color:#C2CBC3;margin-top:3px;">наш статус в строим.дом.рф (эскроу ДОМ.РФ)</div>
+      </div>
     </div>
-    <div class="card card--dark" style="padding:16px 18px;">
-      <div class="num-big">1 из 18</div>
-      <div class="num-lbl">у нас монополия на <strong>Avito Pixel</strong> и нативное <strong>MAX Mini App</strong></div>
-    </div>
-    <div class="card card--dark" style="padding:16px 18px;">
-      <div class="num-big">ID 4155</div>
-      <div class="num-lbl">мы уже в <strong>строим.дом.рф</strong> с эскроу ДОМ.РФ — но скрываем это на сайте</div>
+
+    <div>
+      <div class="sec-label" style="color:var(--brand);margin-bottom:10px;">Главное за 1 минуту — 4 вывода, на которых строится план</div>
+      <div class="g2" style="gap:12px;">
+        <div class="card card--bad" style="padding:14px 16px;">
+          <div class="sec-label" style="color:var(--bad);">1. Мы прячем свой главный козырь</div>
+          <p>ООО «Каркас Комфорт» с июля 2024 года уже внесено в <strong>строим.дом.рф (ID 4155)</strong> под эскроу в Банке ДОМ.РФ + есть Домклик. Но на сайте об этом ни слова — ипотечные клиенты уходят к конкурентам.</p>
+        </div>
+        <div class="card card--gold" style="padding:14px 16px;">
+          <div class="sec-label">2. Hartwood кажется дешевле только на витрине</div>
+          <p>Их дом 103 м² за <strong>6,29 млн ₽</strong> — это коробка без сетей, стяжки и ремонта (до заезда выйдет <strong>8,5–9,5 млн</strong>). Наш дом 105 м² за <strong>7,83 млн ₽</strong> уже со скважиной, септиком, тёплым полом и отделкой.</p>
+        </div>
+        <div class="card card--bad" style="padding:14px 16px;">
+          <div class="sec-label" style="color:var(--bad);">3. Две поломки крадут заявки из поиска</div>
+          <p>Старый сайт <strong>karkascomfort.ru</strong> до сих пор работает параллельно и путает Яндекс и ИИ. Плюс разный номер офиса: на сайте указан <strong>офис 31</strong>, а в реестре ДОМ.РФ — <strong>офис 37</strong>.</p>
+        </div>
+        <div class="card card--ok" style="padding:14px 16px;">
+          <div class="sec-label" style="color:var(--ok);">4. У нас есть то, чего нет ни у кого в Твери</div>
+          <p>Только у нас (1 из 18) стоит <strong>пиксель Авито</strong> и готово <strong>мини-приложение в MAX</strong> с калькулятором. Плюс 40 статей, 8 страниц под города, товарный фид Директа и офис без выходных.</p>
+        </div>
+      </div>
     </div>
   </div>
+  ${footer()}
 </section>
 
-<!-- ==================== СЛАЙД 2: EXECUTIVE SUMMARY ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(2, 'Executive Summary', '6 главных открытий: где мы сильнее рынка, а где теряем клиентов')}
-  <div class="body" style="justify-content:space-between;">
-    <div class="grid-3" style="flex:1;align-content:stretch;">
-      <div class="card card--gold">
-        <div class="kicker">01 · Конкурент №1 лоб-в-лоб</div>
-        <h3>Hartwood строит в тех же деревнях</h3>
-        <p>ИП Журавлёв О.С. (ул. Левитана 74Б) строит в <strong>Неготино, Колесниково, Олбово, Заволжском</strong>. Силён витриной (4 серии, эскроу, аэродверь, Карты 4.7, ВК 3,3k), но уязвим: слабая Tilda (46 стр., 0 H1 на проектах), нет MAX и пикселей, офис закрыт в сб–вс.</p>
+<!-- ==================== СТРАНИЦА 2: НАШЕ МЕСТО НА РЫНКЕ ==================== -->
+<section class="page">
+  ${header(2, 'Раздел 1 · Картина рынка', 'Наше место в Твери и кто забирает клиентов')}
+
+  <p class="lead">
+    По скорости сайта, статьям и настройкам рекламы мы уже в тройке лучших по Твери. Но клиент сначала смотрит на <strong>рейтинг Карт, отзывы, эскроу и размер каталога</strong> — и здесь мы пока проигрываем четырём сильным местным компаниям.
+  </p>
+
+  <!-- Два наглядных графика рядом -->
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="sec-label">Рейтинг на Яндекс Картах</div>
+      <div class="bars" style="margin-top:8px;">
+        <div class="bar-row"><div class="bar-name">Оснотек (газобетон)</div><div class="bar-track"><div class="bar-fill bar-fill--top" style="width:100%;"></div></div><div class="bar-val">5.0</div></div>
+        <div class="bar-row"><div class="bar-name">ТверьСтройка</div><div class="bar-track"><div class="bar-fill bar-fill--top" style="width:98%;"></div></div><div class="bar-val">4.9</div></div>
+        <div class="bar-row"><div class="bar-name">Гарант Строй 69</div><div class="bar-track"><div class="bar-fill" style="width:98%;"></div></div><div class="bar-val">4.9</div></div>
+        <div class="bar-row"><div class="bar-name">СК Домовёнок</div><div class="bar-track"><div class="bar-fill" style="width:96%;"></div></div><div class="bar-val">4.8</div></div>
+        <div class="bar-row"><div class="bar-name" style="color:var(--warn);">Hartwood (№1)</div><div class="bar-track"><div class="bar-fill bar-fill--hw" style="width:94%;"></div></div><div class="bar-val" style="color:var(--warn);">4.7</div></div>
+        <div class="bar-row"><div class="bar-name" style="color:var(--brand);font-weight:800;">Каркас Комфорт</div><div class="bar-track"><div class="bar-fill bar-fill--me" style="width:86%;"></div></div><div class="bar-val" style="color:var(--bad);">4.3</div></div>
+        <div class="bar-row"><div class="bar-name">Идеальный дом</div><div class="bar-track"><div class="bar-fill" style="width:82%;"></div></div><div class="bar-val">4.1</div></div>
       </div>
-      <div class="card card--danger">
-        <div class="kicker" style="color:var(--danger);">02 · Спрятанный козырь 2026 года</div>
-        <h3>У нас уже есть эскроу ДОМ.РФ!</h3>
-        <p>ООО «Каркас Комфорт» с июля 2024 г. зарегистрировано на <strong>строим.дом.рф (ID 4155)</strong> с эскроу в Банке ДОМ.РФ (0 нарушений) + есть аккредитация <strong>Домклик</strong>. Но на <code>каркаскомфорт.рф</code> об этом <strong>ни слова</strong> — молча теряем до 50 % ипотечных заявок.</p>
+      <p style="font-size:11.5px;color:var(--muted);margin-top:9px;">Порог значка «Хорошее место» и топа Карт — от <strong>4.6–4.7</strong>. У нас ~30 оценок, у лидеров 95–177.</p>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="sec-label">Подписчики ВКонтакте (живая база)</div>
+        <div class="bars" style="margin-top:10px;gap:14px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><strong>ТверьСтройка (камень)</strong><strong>10 000+</strong></div>
+            <div class="bar-track" style="height:22px;"><div class="bar-fill bar-fill--top" style="width:100%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><strong style="color:var(--warn);">Hartwood (каркас)</strong><strong style="color:var(--warn);">3 300+</strong></div>
+            <div class="bar-track" style="height:22px;"><div class="bar-fill bar-fill--hw" style="width:36%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><strong style="color:var(--brand);">Каркас Комфорт (мы)</strong><strong style="color:var(--brand);">1 400</strong></div>
+            <div class="bar-track" style="height:22px;"><div class="bar-fill bar-fill--me" style="width:16%;"></div></div>
+          </div>
+        </div>
       </div>
-      <div class="card card--danger">
-        <div class="kicker" style="color:var(--danger);">03 · Критичная SEO-утечка</div>
-        <h3>Старый сайт + конфликт адреса</h3>
-        <p>Старый домен <code>karkascomfort.ru</code> до сих пор отдаёт <strong>HTTP 200</strong> без 301-редиректа и забирает траст и цитирование ИИ. Плюс конфликт NAP: на сайте <strong>офис 31</strong>, а на <code>строим.дом.рф</code> и в справочниках — <strong>офис 37</strong>.</p>
+      <div style="background:var(--brand-soft);border-radius:8px;padding:10px 12px;margin-top:12px;">
+        <p style="font-size:12.5px;color:var(--brand-deep);"><strong>Реальная цель:</strong> за 6 месяцев на VK Клипах и рекламе дорасти до <strong>3 500–4 200 подписчиков</strong> и обойти Hartwood.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 группы конкурентов простым языком -->
+  <div class="stack" style="gap:12px;flex:1;">
+    <div class="card card--gold" style="padding:14px 16px;">
+      <div class="sec-label">Группа 1 · Прямые конкуренты по каркасным домам в Твери</div>
+      <div class="g2" style="gap:12px;margin-top:6px;">
+        <div>
+          <p><strong>Hartwood (hartwood.ru)</strong> — главный соперник. Те же деревни под Тверью, 21 проект, эскроу, аэродверь, 4.7 на Картах. Слабый сайт на Тильде, нет MAX, закрыты в выходные.</p>
+          <p style="margin-top:6px;"><strong>Идеальный дом (id69.ru)</strong> — каркасники, барнхаусы и модули. 621 страница на сайте, но низкий рейтинг (4.1) и нет эскроу.</p>
+        </div>
+        <div>
+          <p><strong>Гарант Строй 69</strong> — высокий рейтинг 4.9, ~80 тыс. ₽/м², водят на стройки. Слабый старый сайт без карты сайта и без эскроу.</p>
+          <p style="margin-top:6px;"><strong>СК Смирнов и СК Глушаков</strong> — крупные каталоги (875–917 стр.), эскроу, но дешёвые летние коробки и споры в отзывах по качеству бригад.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px 16px;">
+      <div class="sec-label" style="color:#2D5D7B;">Группа 2 · Сильные местные строители каменных домов (за тот же бюджет 6–12 млн ₽)</div>
+      <div class="g3" style="margin-top:6px;">
+        <div><p><strong>Оснотек (5.0 Карты)</strong> — образец доверия в Твери: эскроу, аэродверь, экскурсии, видео, ВК и MAX. Минус: камень строится долго и дороже.</p></div>
+        <div><p><strong>ТверьСтройка (4.9 Карты)</strong> — 10 000+ в ВК, личный блог директора, выставка Open Village. Минус: нет калькулятора и открытых цен.</p></div>
+        <div><p><strong>СБ-Строй (stroydom-tver.ru)</strong> — 3 932 страницы на сайте, строят из всего подряд (газобетон, СИП, каркас), есть эскроу и бот MAX.</p></div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px 16px;">
+      <div class="sec-label" style="color:var(--muted);">Группа 3 · Московские и федеральные компании (забирают Конаково, Завидово и север МО)</div>
+      <p style="margin-top:4px;"><strong>Дачный Сезон</strong> (выставка в Мытищах, сильные YouTube, Rutube и Дзен), <strong>Брусина</strong> (свой канал в MAX, эскроу) и <strong>СК Домовёнок</strong> (готовые дома, эскроу). Их слабость — московские цены, нет местного офиса в Твери и репутация скрытых доплат к базовой смете.</p>
+    </div>
+  </div>
+  ${footer()}
+</section>
+
+<!-- ==================== СТРАНИЦА 3: РАЗБОР HARTWOOD ==================== -->
+<section class="page" style="padding:32px 44px 48px;">
+  ${header(3, 'Раздел 2 · Конкурент №1', 'Подробный разбор Hartwood (hartwood.ru): один к одному')}
+
+  <p class="lead" style="margin-bottom:12px;font-size:13.8px;">
+    Hartwood — наш самый близкий конкурент. По их странице построенных домов они строят <strong>в тех же деревнях Калининского района</strong>, что и мы: Неготино, Колесниково, Олбово, Башмаково, Мотавино, Заволжский.
+  </p>
+
+  <table style="margin-bottom:12px;">
+    <thead>
+      <tr>
+        <th style="width:22%;padding:7px 10px;">Что сравниваем</th>
+        <th style="width:34%;padding:7px 10px;">Каркас Комфорт (мы)</th>
+        <th style="width:34%;padding:7px 10px;">Hartwood (hartwood.ru)</th>
+        <th style="width:10%;padding:7px 8px;text-align:center;">Плюс</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Юрлицо и срок</strong></td>
+        <td style="padding:6px 10px;"><strong>ООО «Каркас Комфорт»</strong>, с 2020 г. (ИНН 6950240202)</td>
+        <td style="padding:6px 10px;"><strong>ИП Журавлёв О.С.</strong>, с 2023 г. (на сайте пишут «>15 лет», на покраске — «с 2016 г.»)</td>
+        <td style="padding:6px 8px;text-align:center;"><span class="pill pill--ok">Мы</span></td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Офис и график</strong></td>
+        <td style="padding:6px 10px;">Центр Твери, Серебряная 12. <strong>Ежедневно 08:00–20:00</strong></td>
+        <td style="padding:6px 10px;">Ул. Левитана 74Б. <strong>Только пн–пт 10:00–18:00</strong> (в выходные закрыты)</td>
+        <td style="padding:6px 8px;text-align:center;"><span class="pill pill--ok">Мы</span></td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Каталог проектов</strong></td>
+        <td style="padding:6px 10px;">8 одноэтажных домов, названия по фамилиям и деревням</td>
+        <td style="padding:6px 10px;"><strong>21 проект в 4 сериях:</strong> Floors, Barn, премиум ART, Airi/Villa</td>
+        <td style="padding:6px 8px;text-align:center;"><span class="pill pill--gold">Они</span></td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Эскроу и ипотека</strong></td>
+        <td style="padding:6px 10px;">Есть ДОМ.РФ (ID 4155) и Домклик — <strong>на сайте не показано</strong></td>
+        <td style="padding:6px 10px;">Эскроу ДОМ.РФ + Сбер (ID 7713), свой брокер на 1-м экране</td>
+        <td style="padding:6px 8px;text-align:center;"><span class="pill pill--gold">Они</span></td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Проверка качества</strong></td>
+        <td style="padding:6px 10px;">Крепкий конструктив, но нет приборной приёмки на видео</td>
+        <td style="padding:6px 10px;"><strong>Аэродверь + тепловизор</strong> на каждом доме + <strong>цех покраски RENNER</strong></td>
+        <td style="padding:6px 8px;text-align:center;"><span class="pill pill--gold">Они</span></td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Сайт и поиск</strong></td>
+        <td style="padding:6px 10px;">Быстрый (1,3 с), 78 стр., <strong>40 статей и 8 страниц городов</strong></td>
+        <td style="padding:6px 10px;">Тильда (2,6 с), 46 стр. с дублями, <strong>нет H1 на проектах</strong>, 0 статей и городов</td>
+        <td style="padding:6px 8px;text-align:center;"><span class="pill pill--ok">Мы</span></td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Реклама и MAX</strong></td>
+        <td style="padding:6px 10px;">Есть <strong>пиксель Авито</strong>, фид Директа и <strong>MAX Mini App</strong></td>
+        <td style="padding:6px 10px;">Нет пикселей Авито и ВК, <strong>нет MAX</strong>, квиз просит 3 поля сразу</td>
+        <td style="padding:6px 8px;text-align:center;"><span class="pill pill--ok">Мы</span></td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Карты, ВК, Авито</strong></td>
+        <td style="padding:6px 10px;">Яндекс Карты <strong>4.3</strong> · ВК <strong>1 400</strong> · 0 отзывов на сайте</td>
+        <td style="padding:6px 10px;">Яндекс Карты <strong>4.7</strong> · ВК <strong>3 300+</strong> · готовые дома на Авито (14–17 млн)</td>
+        <td style="padding:6px 8px;text-align:center;"><span class="pill pill--gold">Они</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="g2" style="flex:1;">
+    <div class="card card--gold" style="padding:13px 15px;">
+      <div class="sec-label">3 вещи, которыми Hartwood забирает клиентов</div>
+      <ul class="clean" style="margin-top:6px;gap:6px;">
+        <li style="font-size:12.6px;"><strong>Спокойствие ипотечника:</strong> сразу видны эскроу, ДОМ.РФ, Сбер и штатный ипотечный брокер.</li>
+        <li style="font-size:12.6px;"><strong>Осязаемое качество:</strong> «каждый дом проверяем аэродверью и тепловизором, фасад красим в своём цеху».</li>
+        <li style="font-size:12.6px;"><strong>Ощущение масштаба:</strong> 4 понятных линейки на любой бюджет (3,99–16 млн ₽) и 4.7 на Картах.</li>
+      </ul>
+    </div>
+
+    <div class="card card--ok" style="padding:13px 15px;">
+      <div class="sec-label" style="color:var(--ok);">4 вещи, которыми мы можем их обойти</div>
+      <ul class="clean check" style="margin-top:6px;gap:5px;">
+        <li style="font-size:12.6px;"><strong>Работаем в выходные:</strong> зовём на стройки в сб–вс, когда офис Hartwood закрыт.</li>
+        <li style="font-size:12.6px;"><strong>Действующее ООО (с 2020 г.)</strong> против ИП 2023 г. и честная смета «под заезд».</li>
+        <li style="font-size:12.6px;"><strong>Забираем поиск и города:</strong> у Hartwood 0 статей и 0 страниц под Конаково, Клин, Дмитров, Дубну.</li>
+        <li style="font-size:12.6px;"><strong>Монополия в MAX и Авито:</strong> догоняем их посетителей в Авито и считаем смету в MAX 24/7.</li>
+      </ul>
+    </div>
+  </div>
+  ${footer()}
+</section>
+
+<!-- ==================== СТРАНИЦА 4: СРАВНЕНИЕ ПО ДЕНЬГАМ ==================== -->
+<section class="page" style="padding:32px 44px 48px;">
+  ${header(4, 'Раздел 3 · Честная цена до заезда', 'Почему Hartwood кажется дешевле на сайте, а выходит дороже')}
+
+  <p class="lead" style="margin-bottom:12px;font-size:13.8px;">
+    На первый взгляд наш дом «Павлинов» 105 м² (<strong>7,83 млн ₽</strong>) кажется на 1,5 млн дороже дома Hartwood Barn 103 м² (<strong>от 6,29 млн ₽</strong>). Но если сравнить, что реально входит в договор до заезда с мебелью, всё меняется.
+  </p>
+
+  <!-- Визуальная диаграмма цены до заезда -->
+  <div class="card" style="margin-bottom:12px;padding:14px 18px;">
+    <div class="sec-label">Сколько реально стоит дом ~103–105 м² до состояния «заезжай и живи»</div>
+
+    <div style="display:grid;gap:11px;margin-top:9px;">
+      <!-- Hartwood -->
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13.2px;margin-bottom:4px;">
+          <strong>Hartwood · Barn 103 м²</strong>
+          <strong style="color:var(--bad);">Итог до заезда: ~8,5 – 9,5 млн ₽</strong>
+        </div>
+        <div style="display:flex;height:31px;border-radius:7px;overflow:hidden;font-size:11.5px;font-weight:700;">
+          <div style="width:65%;background:var(--gold);color:#161A17;display:flex;align-items:center;padding-left:10px;">
+            База на сайте: 6,29 млн ₽ (коробка + некрашеная вагонка)
+          </div>
+          <div style="width:35%;background:#D64545;color:#fff;display:flex;align-items:center;justify-content:center;">
+            +2,2–3,2 млн ₽ сети, стяжка и ремонт
+          </div>
+        </div>
+      </div>
+
+      <!-- Каркас Комфорт Под ключ -->
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13.2px;margin-bottom:4px;">
+          <strong style="color:var(--brand);">Каркас Комфорт · Павлинов 105 м² (с сетями и ремонтом)</strong>
+          <strong style="color:var(--ok);">Итог по договору: 7,83 млн ₽</strong>
+        </div>
+        <div style="display:flex;height:31px;border-radius:7px;overflow:hidden;font-size:11.5px;font-weight:700;">
+          <div style="width:82%;background:var(--brand);color:#fff;display:flex;align-items:center;padding-left:10px;">
+            7,83 млн ₽ — всё включено: скважина, СБО, тёплый пол по стяжке 70 мм и ремонт
+          </div>
+          <div style="width:18%;background:var(--ok-soft);color:var(--ok);display:flex;align-items:center;justify-content:center;border:1px dashed var(--ok);border-left:none;border-radius:0 7px 7px 0;">
+            Выгода ~1–1,5 млн
+          </div>
+        </div>
+      </div>
+
+      <!-- Каркас Комфорт Тёплый контур -->
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13.2px;margin-bottom:4px;">
+          <strong>Каркас Комфорт · Тёплый контур 103 м² (если сравнивать коробки)</strong>
+          <strong>~5,87 млн ₽ (Авито 104 м² — 4,89 млн)</strong>
+        </div>
+        <div style="display:flex;height:26px;border-radius:7px;overflow:hidden;font-size:11.5px;font-weight:700;">
+          <div style="width:62%;background:#4E6B5A;color:#fff;display:flex;align-items:center;padding-left:10px;">
+            От 57 000 ₽/м² — честная коробка без скрытых надбавок
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Простая таблица 6 строк -->
+  <table style="margin-bottom:12px;">
+    <thead>
+      <tr>
+        <th style="width:24%;padding:7px 10px;">Что сравниваем</th>
+        <th style="width:38%;padding:7px 10px;">Hartwood · Barn 103 м² (от 6,29 млн ₽)</th>
+        <th style="width:38%;padding:7px 10px;">Каркас Комфорт · Павлинов 105 м² (7,83 млн ₽)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Каркас</strong></td>
+        <td style="padding:6px 10px;">Сухая доска 45×140 (стены) и 45×190 (лаги)</td>
+        <td style="padding:6px 10px;background:var(--brand-soft);"><strong>Сухая доска 45×145 и 45×195</strong> (чуть массивнее)</td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Пол</strong></td>
+        <td style="padding:6px 10px;"><strong>Фанера 12 мм</strong>, без стяжки и без тёплого пола</td>
+        <td style="padding:6px 10px;background:var(--brand-soft);"><strong>Фанера 20 мм + ЭППС + стяжка 70 мм + водяной ТП</strong></td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Электрика и тепло</strong></td>
+        <td style="padding:6px 10px;"><strong style="color:var(--bad);">Нет в базовой цене</strong></td>
+        <td style="padding:6px 10px;background:var(--brand-soft);"><strong style="color:var(--ok);">Включено:</strong> электрика, котёл 9 кВт, бойлер 100 л, под газ</td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Вода и септик</strong></td>
+        <td style="padding:6px 10px;"><strong style="color:var(--bad);">Нет в базовой цене</strong></td>
+        <td style="padding:6px 10px;background:var(--brand-soft);"><strong style="color:var(--ok);">Включено:</strong> скважина до 40 м, насосная станция, СБО</td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Ремонт внутри</strong></td>
+        <td style="padding:6px 10px;">Вагонка без покраски; <strong style="color:var(--bad);">нет с/у, пола, дверей</strong></td>
+        <td style="padding:6px 10px;background:var(--brand-soft);"><strong style="color:var(--ok);">Включено:</strong> 2×ГКЛВ/имитация, ламинат, плитка, двери</td>
+      </tr>
+      <tr>
+        <td style="padding:6px 10px;"><strong>Окна и фасад</strong></td>
+        <td style="padding:6px 10px;">REHAU 60 мм, клик-фальц, покраска маслом RENNER</td>
+        <td style="padding:6px 10px;background:var(--brand-soft);">ПВХ-окна, Технониколь/имитация, клик-фальц/МЧ</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="g2">
+    <div class="card card--bad" style="padding:12px 15px;">
+      <div class="sec-label" style="color:var(--bad);">Почему клиент сейчас этого не видит</div>
+      <p style="font-size:12.5px;">На нашем сайте путаница: в калькуляторе написано, что скважина и септик не входят в «Под ключ», а в карточках «Павлинов» и «Ходакова» они уже внутри цены. У «Ходаковой» (77 м²) и «Павлинова» (105 м²) одна цена 6,5 млн, а у «Ласточкина» цены нет.</p>
+    </div>
+    <div class="card card--ok" style="padding:12px 15px;">
+      <div class="sec-label" style="color:var(--ok);">Простое решение за 2 дня</div>
+      <p style="font-size:12.5px;">Показать на каждой карточке <strong>две честные цены рядом</strong>: «Тёплый контур от 57 000 ₽/м²» и «Заезжай и живи со скважиной, СБО и ремонтом». Добавить блок сравнения и памятку «12 скрытых доплат в чужих сметах».</p>
+    </div>
+  </div>
+  ${footer()}
+</section>
+
+<!-- ==================== СТРАНИЦА 5: САЙТЫ И ПОИСК ==================== -->
+<section class="page">
+  ${header(5, 'Раздел 4 · Сайты, поиск и ИИ', 'У кого что есть: наглядная таблица по 9 компаниям')}
+
+  <p class="lead">
+    Зелёная галочка — работает и приносит клиентов. Жёлтый знак — у компании это есть, но спрятано от покупателя. Красный прочерк — отсутствует.
+  </p>
+
+  <table style="margin-bottom:18px;">
+    <thead>
+      <tr>
+        <th style="width:24%;">Компания</th>
+        <th style="text-align:center;">Эскроу<br>на сайте</th>
+        <th style="text-align:center;">Отзывы<br>на сайте</th>
+        <th style="text-align:center;">Аэродверь /<br>тепловизор</th>
+        <th style="text-align:center;">Статьи и<br>города</th>
+        <th style="text-align:center;">Пиксель<br>Авито</th>
+        <th style="text-align:center;">Пиксель<br>ВК</th>
+        <th style="text-align:center;">MAX</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="tr-me">
+        <td><strong>Каркас Комфорт (МЫ)</strong></td>
+        <td style="text-align:center;">${dotWarn}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;"><span class="pill pill--brand">Mini App</span></td>
+      </tr>
+      <tr class="tr-hw">
+        <td><strong>Hartwood (№1)</strong></td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+      </tr>
+      <tr>
+        <td><strong>Оснотек</strong> (газобетон)</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotWarn}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;"><span class="pill pill--muted">Личка</span></td>
+      </tr>
+      <tr>
+        <td><strong>ТверьСтройка</strong></td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotWarn}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;"><span class="pill pill--muted">Личка</span></td>
+      </tr>
+      <tr>
+        <td><strong>Гарант Строй 69</strong></td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+      </tr>
+      <tr>
+        <td><strong>Идеальный дом</strong></td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;"><span class="pill pill--muted">Личка</span></td>
+      </tr>
+      <tr>
+        <td><strong>Смирнов / Глушаков</strong></td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotWarn}</td>
+        <td style="text-align:center;">${dotNo}</td>
+      </tr>
+      <tr>
+        <td><strong>Брусина / Домовёнок</strong></td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotWarn}</td>
+        <td style="text-align:center;"><span class="pill pill--ok">Канал</span></td>
+      </tr>
+      <tr>
+        <td><strong>Дачный Сезон</strong> (МО)</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotOk}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;">${dotNo}</td>
+        <td style="text-align:center;"><span class="pill pill--muted">Личка</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="stack" style="gap:12px;">
+    <div class="card card--bad">
+      <div class="sec-label" style="color:var(--bad);">3 поломки на нашей стороне, которые нужно починить в первую очередь</div>
+      <ul class="clean cross" style="margin-top:6px;">
+        <li><strong>Старый сайт <code>karkascomfort.ru</code> всё ещё открывается отдельно.</strong> Поисковики и ИИ-ответы (Яндекс Нейро, ChatGPT) делят траст между двумя сайтами. Нужно просто настроить переадресацию (301) со старого домена на <code>каркаскомфорт.рф</code>.</li>
+        <li><strong>Разный номер офиса в интернете.</strong> На новом сайте — ул. Серебряная, 12, <strong>офис 31</strong>, а на <code>строим.дом.рф</code> и в справочниках — <strong>офис 37</strong>. Нужно оставить один правильный номер везде.</li>
+        <li><strong>Скрыт наш статус в ДОМ.РФ.</strong> Мы уже зарегистрированы на <code>строим.дом.рф</code> (<strong>ID 4155</strong>, эскроу Банк ДОМ.РФ, 0 нарушений сроков). Нужно вывести это на главную и карточки проектов.</li>
+      </ul>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="sec-label">Как обойти крупные каталоги в поиске</div>
+        <p>Сделать <strong>7 отдельных страниц</strong> под частые запросы (одноэтажные, барнхаусы, с террасой, до 100 м², 100–150 м², для ПМЖ, в ипотеку) и добавить 4 новых гео-раздела: <strong>Калининский округ</strong> (деревни Hartwood), <strong>Завидово</strong>, В. Волочёк и Талдом/Истра.</p>
       </div>
       <div class="card card--ok">
-        <div class="kicker" style="color:var(--ok);">04 · Ценовая иллюзия Hartwood</div>
-        <h3>«Под ключ» у нас выгоднее и крепче</h3>
-        <p>У Hartwood <code>Barn 103 м² от 6,29 млн</code> — коробка без сетей, стяжки и ремонта (фанера 12 мм, REHAU 60 мм → <strong>8,5–9,5 млн</strong> до заезда). У нас за <strong>7,83 млн</strong> (105 м²) уже включены скважина, СБО, фанера 20 мм, стяжка 70 мм, тёплый пол и ремонт.</p>
-      </div>
-      <div class="card card--brand">
-        <div class="kicker">05 · 4 монопольных преимущества</div>
-        <h3>Технологически мы уже в ТОП-2</h3>
-        <ul>
-          <li><strong>Avito Pixel 5460529</strong> — 1 из 18 сайтов;</li>
-          <li><strong>MAX Mini App + /go-max/</strong> — 1 из 18;</li>
-          <li><strong>YML/CSV автофиды</strong> + 40 статей + 8 гео;</li>
-          <li><strong>ООО с 2020 г.</strong> + график <strong>08:00–20:00 ежедневно</strong>.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <div class="kicker">06 · 4 дыры доверия к закрытию</div>
-        <h3>Что держит нас во 2-м эшелоне</h3>
-        <ul>
-          <li>Яндекс Карты <strong>4.3</strong> (~30) vs <strong>4.7–5.0</strong> у лидеров;</li>
-          <li><strong>0 отзывов</strong> на сайте (vs 10 из 13 конкурентов);</li>
-          <li><strong>8 одноэтажных проектов</strong> без линеек и без полки «Дома с участком»;</li>
-          <li>Нет <strong>VK Pixel</strong>, <strong>коллтрекинга</strong> и <strong>аэродвери</strong>.</li>
-        </ul>
+        <div class="sec-label" style="color:var(--ok);">ИИ-поиск (Яндекс Нейро, ChatGPT) — свободен!</div>
+        <p>Ни нас, ни Hartwood ИИ пока не называет первым по Твери. Чтобы занять место #1: склеить старый домен, поднять Карты до 4.7+, выложить открытый прайс и зарегистрироваться на <strong>Лесстрой</strong> (там в Твери пусто).</p>
       </div>
     </div>
   </div>
-  ${slideFooter()}
+  ${footer()}
 </section>
 
-<!-- ==================== СЛАЙД 3: КАРТА РЫНКА И ЭШЕЛОНЫ ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(3, 'Позиционирование на рынке', 'Наше место на карте рынка ИЖС Твери и севера МО (18 игроков)')}
-  <div class="body">
-    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:18px;flex:1;min-height:0;">
-      <!-- SVG Квадрант 2x2 -->
-      <div class="card" style="padding:14px;display:flex;flex-direction:column;">
-        <div class="kicker" style="margin-bottom:4px;">Матрица позиционирования: MarTech и продукт vs Витрина доверия и медийка</div>
-        <svg viewBox="0 0 640 465" style="width:100%;flex:1;">
-          <defs>
-            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#C78A2B"/>
-            </marker>
-          </defs>
-          <!-- Quadrant backgrounds -->
-          <rect x="64" y="18" width="272" height="202" fill="#FBF8F0" stroke="#E2E6DF"/>
-          <rect x="336" y="18" width="286" height="202" fill="#E9F3EC" stroke="#C7DEC9"/>
-          <rect x="64" y="220" width="272" height="202" fill="#F6F7F4" stroke="#E2E6DF"/>
-          <rect x="336" y="220" width="286" height="202" fill="#F6F7F4" stroke="#E2E6DF"/>
-          <!-- Axes -->
-          <line x1="64" y1="220" x2="622" y2="220" stroke="#98A39A" stroke-width="1.2" stroke-dasharray="4 4"/>
-          <line x1="336" y1="18" x2="336" y2="422" stroke="#98A39A" stroke-width="1.2" stroke-dasharray="4 4"/>
-          <line x1="64" y1="422" x2="622" y2="422" stroke="#161A18" stroke-width="1.5"/>
-          <line x1="64" y1="18" x2="64" y2="422" stroke="#161A18" stroke-width="1.5"/>
-          <!-- Quadrant titles -->
-          <text x="76" y="36" font-size="11" font-weight="700" fill="#8A6318">СИЛЬНАЯ ВИТРИНА / СЛАБЫЙ MARTECH</text>
-          <text x="435" y="36" font-size="11" font-weight="700" fill="#1E4A35">ЦЕЛЕВАЯ ЗОНА · ЛИДЕРЫ РЫНКА</text>
-          <text x="76" y="410" font-size="11" font-weight="600" fill="#768078">ДОГОНЯЮЩИЕ / ЛОКАЛЫ БЕЗ УПАКОВКИ</text>
-          <text x="396" y="410" font-size="11" font-weight="700" fill="#1E4A35">СИЛЬНЫЙ ТЕХ-СТЕК / СЛАБАЯ ВИТРИНА</text>
-          <!-- Axis labels -->
-          <text x="343" y="452" text-anchor="middle" font-size="12" font-weight="700" fill="#161A18">Технологичность, SEO/GEO, MarTech (пиксели, фиды, MAX Mini App) →</text>
-          <text x="20" y="220" text-anchor="middle" font-size="12" font-weight="700" fill="#161A18" transform="rotate(-90 20 220)">Витрина доверия, эскроу, Карты, соцсети →</text>
+<!-- ==================== СТРАНИЦА 6: СОЦСЕТИ, ВИДЕО И КАРТЫ ==================== -->
+<section class="page">
+  ${header(6, 'Раздел 5 · Соцсети, видео и Карты', 'Где толкаются все, а где можно забрать клиентов без боя')}
 
-          <!-- Target arrow from Каркас Комфорт to top-right -->
-          <path d="M 488 282 Q 535 190 562 96" fill="none" stroke="#C78A2B" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#arr)"/>
-          <text x="536" y="196" font-size="11" font-weight="800" fill="#9C6510">План Q1–Q2 2027</text>
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="sec-label">Где тесно (нужны клипы и реклама)</div>
+      <h3>ВКонтакте</h3>
+      <p style="margin-bottom:8px;">Группы есть у 14 из 18 компаний, но почти у всех — скучные картинки-рендеры. В Твери лидируют ТверьСтройка (10k+) и Hartwood (3,3k+).</p>
+      <p><strong>Что сработает у нас:</strong> 3 живых VK Клипа в неделю со строек + недорогая реклама ВК (30–40 тыс. ₽/мес) на подписчиков Hartwood, Оснотека и групп коттеджных посёлков Твери.</p>
+    </div>
 
-          <!-- Competitor dots -->
-          <!-- Оснотек (газобетон) -->
-          <circle cx="428" cy="72" r="10" fill="#26547C"/>
-          <text x="428" y="55" text-anchor="middle" font-size="11.5" font-weight="700" fill="#26547C">Оснотек (5.0 · ГБ)</text>
-          <!-- ТверьСтройка -->
-          <circle cx="412" cy="116" r="10" fill="#26547C"/>
-          <text x="412" y="100" text-anchor="middle" font-size="11.5" font-weight="700" fill="#26547C">ТверьСтройка (4.9 · 10k ВК)</text>
-          <!-- Дачный Сезон -->
-          <circle cx="535" cy="126" r="9" fill="#5D6B62"/>
-          <text x="535" y="148" text-anchor="middle" font-size="11" font-weight="600" fill="#3A423D">Дачный Сезон (МО)</text>
-          <!-- Брусина / Домовёнок -->
-          <circle cx="452" cy="158" r="8" fill="#5D6B62"/>
-          <text x="452" y="177" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3A423D">Брусина / Домовёнок</text>
-          <!-- Hartwood (ОБЯЗАТЕЛЬНЫЙ) -->
-          <circle cx="242" cy="106" r="12" fill="#C78A2B" stroke="#161A18" stroke-width="2"/>
-          <text x="242" y="87" text-anchor="middle" font-size="12.5" font-weight="800" fill="#8C590C">HARTWOOD (4.7 · №1)</text>
-          <!-- Гарант Строй 69 -->
-          <circle cx="155" cy="148" r="8" fill="#6F7A72"/>
-          <text x="155" y="168" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3A423D">Гарант Строй 69 (4.9)</text>
-          <!-- Манигор -->
-          <circle cx="195" cy="192" r="7" fill="#6F7A72"/>
-          <text x="195" y="210" text-anchor="middle" font-size="10" fill="#3A423D">Манигор</text>
-          <!-- Смирнов / Глушаков -->
-          <circle cx="305" cy="242" r="8" fill="#6F7A72"/>
-          <text x="295" y="262" text-anchor="middle" font-size="10" fill="#3A423D">Смирнов / Глушаков</text>
-          <!-- СБ-Строй -->
-          <circle cx="378" cy="285" r="7" fill="#6F7A72"/>
-          <text x="378" y="303" text-anchor="middle" font-size="10" fill="#3A423D">СБ-Строй (3932 URL)</text>
-          <!-- Идеальный дом -->
-          <circle cx="235" cy="306" r="7" fill="#6F7A72"/>
-          <text x="235" y="324" text-anchor="middle" font-size="10" fill="#3A423D">Идеальный дом (4.1)</text>
-          <!-- Энергия / Эдем / ТДД -->
-          <circle cx="145" cy="340" r="7" fill="#929C94"/>
-          <text x="145" y="358" text-anchor="middle" font-size="10" fill="#626B64">Энергия · Эдем · ТДД</text>
+    <div class="card card--ok">
+      <div class="sec-label" style="color:var(--ok);">Где в Твери почти пусто (свободные площадки)</div>
+      <ul class="clean check" style="margin-top:4px;">
+        <li><strong>MAX-канал + наше Mini App:</strong> у Hartwood MAX нет вообще, остальные повесили просто кнопку чата.</li>
+        <li><strong>Яндекс Дзен и Rutube:</strong> из 18 компаний их ведёт только московский «Дачный Сезон». Отлично попадают в поиск Яндекса по Твери.</li>
+        <li><strong>Истории на Яндекс Картах:</strong> почти никто не делает. У нас уже готовы 3 объекта (Олбово, Гришкино, Поддубье) — осталось выложить и довести до 10.</li>
+      </ul>
+    </div>
+  </div>
 
-          <!-- Каркас Комфорт (МЫ сейчас) -->
-          <circle cx="480" cy="292" r="14" fill="#1E4A35" stroke="#E2AB46" stroke-width="3"/>
-          <text x="480" y="322" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1E4A35">КАРКАС КОМФОРТ (сейчас)</text>
-          <!-- Каркас Комфорт (Цель) -->
-          <circle cx="566" cy="76" r="10" fill="none" stroke="#1E4A35" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <text x="562" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#1E4A35">ЦЕЛЬ (ТОП-1)</text>
-        </svg>
+  <!-- Наглядная схема 1 поездка -> 6 площадок -->
+  <div class="card card--gold" style="margin-bottom:16px;padding:18px 20px;">
+    <div class="sec-label">Как вести 6 площадок без лишних затрат: 1 поездка на стройку в неделю</div>
+    <p style="margin-bottom:12px;">Раз в неделю снимаем на живом объекте (2 часа, телефон + петличка): 1 длинный обход дома, 3 коротких вертикальных ролика по 40 сек (узлы, влагомер, котельная, цена), 15 фото и 1 кружок для MAX. Дальше раскладываем это на 6 площадок:</p>
+    <div class="g3" style="gap:10px;">
+      <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;">
+        <strong style="color:var(--brand);font-size:13px;">1. ВКонтакте</strong>
+        <p style="font-size:12px;margin-top:3px;">3 вертикальных клипа + пост-карусель со стройки</p>
       </div>
-
-      <!-- 3 эшелона рынка -->
-      <div style="display:flex;flex-direction:column;gap:12px;">
-        <div class="card card--gold">
-          <div class="kicker">Эшелон A · Прямые каркасные СК Твери</div>
-          <h3>Главная битва за каркасный спрос</h3>
-          <ul>
-            <li><strong>Hartwood</strong> (<code>hartwood.ru</code>) — прямой №1, те же деревни, 21 проект, аэродверь, эскроу.</li>
-            <li><strong>Идеальный дом</strong> (<code>id69.ru</code>) — каркас + модули + барн, 621 URL, слабый рейтинг (4.1).</li>
-            <li><strong>Гарант Строй 69</strong> — высокий рейтинг 4.9, ~80 тыс./м², но нет sitemap и эскроу.</li>
-            <li><strong>Смирнов / Глушаков / Манигор</strong> — потоковые поддомены и брус/бани, 794–917 URL.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <div class="kicker" style="color:var(--blue);">Эшелон B · Сильные смежники Твери (камень/ГБ)</div>
-          <h3>Эталоны маркетинга за тот же бюджет 6–12 млн</h3>
-          <ul>
-            <li><strong>Оснотек</strong> (5.0 Карты) — эталон доверия: эскроу, аэродверь, экскурсии, VK Pixel + GTM, MAX.</li>
-            <li><strong>ТверьСтройка</strong> (4.9 Карты, 10k+ ВК) — личный бренд, Open Village, Calltouch.</li>
-            <li><strong>СБ-Строй</strong> (3 932 URL) — программное SEO, MAX/TG боты, все технологии.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <div class="kicker" style="color:var(--muted);">Эшелон C · Федералы МО / СЗФО</div>
-          <h3>Пылесосят спрос на севере МО и в Завидово</h3>
-          <ul>
-            <li><strong>Дачный Сезон</strong> — CoMagic + Bitrix24, выставка Мытищи, полный стек YT+Rutube+Дзен.</li>
-            <li><strong>Брусина / Домовёнок</strong> — 4–9 sitemaps, MAX-канал (Брусина), но «приманочные» базовые цены.</li>
-          </ul>
-        </div>
+      <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;">
+        <strong style="color:var(--brand);font-size:13px;">2. MAX-канал</strong>
+        <p style="font-size:12px;margin-top:3px;">Кружок со стройки + 2 разбора с кнопкой в калькулятор MAX</p>
+      </div>
+      <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;">
+        <strong style="color:var(--brand);font-size:13px;">3. Яндекс Дзен</strong>
+        <p style="font-size:12px;margin-top:3px;">1 понятная статья с реальными фото и цифрами + 3 ролика</p>
+      </div>
+      <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;">
+        <strong style="color:var(--brand);font-size:13px;">4. Rutube</strong>
+        <p style="font-size:12px;margin-top:3px;">1 полный рум-тур (6–8 мин) под поиск Яндекса + 3 коротких</p>
+      </div>
+      <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;">
+        <strong style="color:var(--brand);font-size:13px;">5. YouTube</strong>
+        <p style="font-size:12px;margin-top:3px;">Копия обзора и коротких видео (для клиентов из МО)</p>
+      </div>
+      <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;">
+        <strong style="color:var(--brand);font-size:13px;">6. Яндекс Карты</strong>
+        <p style="font-size:12px;margin-top:3px;">1 новая ветка Сторис (5–6 слайдов) по сданному дому</p>
       </div>
     </div>
   </div>
-  ${slideFooter()}
-</section>
 
-<!-- ==================== СЛАЙД 4: СВОДНАЯ МАТРИЦА САЙТОВ ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(4, 'Сравнительный аудит сайтов', 'Техническая, SEO и MarTech матрица (12 ключевых игроков)')}
-  <div class="body" style="justify-content:space-between;">
-    <table>
-      <thead>
-        <tr>
-          <th style="width:18%;">Компания</th>
-          <th style="width:11%;">CMS / Ответ</th>
-          <th style="width:9%;">Sitemap</th>
-          <th style="width:8%;">H1</th>
-          <th style="width:17%;">Пиксели / Коллтрекинг</th>
-          <th style="width:13%;">Эскроу / Банки</th>
-          <th style="width:11%;">Триггеры</th>
-          <th style="width:7%;">Отзывы</th>
-          <th style="width:6%;">Карты</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="row-me">
-          <td><strong>Каркас Комфорт (МЫ)</strong></td>
-          <td>Static · 1,28 с</td>
-          <td>78 (40 ст.+8 гео)</td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM · <span class="badge b-brand">AvitoPixel</span> · нет VK</td>
-          <td><span class="badge b-warn">ID 4155 скрыт</span></td>
-          <td>MAX Mini App</td>
-          <td><span class="badge b-no">0</span></td>
-          <td><strong>4.3</strong></td>
-        </tr>
-        <tr class="row-hw">
-          <td><strong>Hartwood (№1)</strong></td>
-          <td>Tilda · 2,63 с</td>
-          <td>46 (дубли)</td>
-          <td><span class="badge b-no">2 / 0</span></td>
-          <td>2× YM · нет VK/Avito</td>
-          <td><span class="badge b-ok">ДОМ.РФ + Сбер</span></td>
-          <td>Аэродверь · Цех</td>
-          <td><span class="badge b-no">Нет</span></td>
-          <td><strong>4.7</strong></td>
-        </tr>
-        <tr>
-          <td><strong>Оснотек</strong> (ГБ)</td>
-          <td>Static · 1,96 с</td>
-          <td>309</td>
-          <td><span class="badge b-no">0</span></td>
-          <td>YM · <span class="badge b-ok">VK Pixel</span> · GTM</td>
-          <td><span class="badge b-ok">ДОМ.РФ + Сбер</span></td>
-          <td>Аэродверь · Экск.</td>
-          <td><span class="badge b-ok">Да+вид</span></td>
-          <td><strong>5.0</strong></td>
-        </tr>
-        <tr>
-          <td><strong>ТверьСтройка</strong> (ГБ)</td>
-          <td>Static · 1,84 с</td>
-          <td>148</td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM · <span class="badge b-ok">Calltouch</span></td>
-          <td><span class="badge b-ok">ДОМ.РФ + Сбер</span></td>
-          <td>Open Village</td>
-          <td><span class="badge b-no">Нет</span></td>
-          <td><strong>4.9</strong></td>
-        </tr>
-        <tr>
-          <td><strong>Гарант Строй 69</strong></td>
-          <td>Bitrix · 2,94 с</td>
-          <td><span class="badge b-no">Нет</span></td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM · Jivo</td>
-          <td><span class="badge b-muted">Ипотека</span></td>
-          <td>Экскурсии</td>
-          <td><span class="badge b-ok">Да+вид</span></td>
-          <td><strong>4.9</strong></td>
-        </tr>
-        <tr>
-          <td><strong>Идеальный дом</strong></td>
-          <td>MODX · 1,24 с</td>
-          <td>621</td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM</td>
-          <td><span class="badge b-muted">Домклик</span></td>
-          <td>Барн / Модули</td>
-          <td><span class="badge b-no">Нет</span></td>
-          <td>4.1</td>
-        </tr>
-        <tr>
-          <td><strong>СБ-Строй Тверь</strong></td>
-          <td>Static · 1,67 с</td>
-          <td><strong>3 932</strong></td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM</td>
-          <td><span class="badge b-ok">Эскроу</span></td>
-          <td>MAX/TG боты</td>
-          <td><span class="badge b-no">Нет</span></td>
-          <td>—</td>
-        </tr>
-        <tr>
-          <td><strong>СК Смирнов (Тверь)</strong></td>
-          <td>Static · 1,77 с</td>
-          <td>917</td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM · Jivo</td>
-          <td><span class="badge b-ok">Эскроу ВТБ</span></td>
-          <td>Офис CUBE</td>
-          <td><span class="badge b-ok">Да</span></td>
-          <td>—</td>
-        </tr>
-        <tr>
-          <td><strong>СК Глушаков (Тверь)</strong></td>
-          <td>Static · 1,56 с</td>
-          <td>875</td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM · <span class="badge b-ok">VK Pixel</span> · Jivo</td>
-          <td><span class="badge b-ok">ДОМ.РФ</span></td>
-          <td>Вход от 370к</td>
-          <td><span class="badge b-ok">Да+вид</span></td>
-          <td>—</td>
-        </tr>
-        <tr>
-          <td><strong>Манигор Строй</strong></td>
-          <td>Static · 5,21 с</td>
-          <td>794</td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM · Jivo</td>
-          <td><span class="badge b-ok">Эскроу</span></td>
-          <td>Экскурсии</td>
-          <td><span class="badge b-ok">Да+вид</span></td>
-          <td>4.7</td>
-        </tr>
-        <tr>
-          <td><strong>Брусина / Домовёнок</strong></td>
-          <td>Bitrix · 1,7–2,7 с</td>
-          <td>4–9 sitemaps</td>
-          <td><span class="badge b-ok">1 OK</span></td>
-          <td>YM · <span class="badge b-ok">VK (Брусина)</span></td>
-          <td><span class="badge b-ok">Эскроу + Банки</span></td>
-          <td>MAX-канал / Готов.</td>
-          <td><span class="badge b-ok">Да</span></td>
-          <td>4.8</td>
-        </tr>
-        <tr>
-          <td><strong>Дачный Сезон (МО)</strong></td>
-          <td>Bitrix · 1,63 с</td>
-          <td>9 sitemaps</td>
-          <td><span class="badge b-no">0</span></td>
-          <td>YM · <span class="badge b-ok">CoMagic</span> · B24</td>
-          <td><span class="badge b-muted">Ипотека</span></td>
-          <td>Выставка Мытищи</td>
-          <td><span class="badge b-ok">Да</span></td>
-          <td>—</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="grid-3" style="margin-top:10px;">
-      <div class="card" style="padding:10px 14px;">
-        <p><strong>89 % рынка «слепые» по звонкам:</strong> коллтрекинг стоит только у ТверьСтройки (Calltouch) и Дачного Сезона (CoMagic).</p>
+  <!-- Яндекс Карты: простой план подъёма -->
+  <div class="card card--brand" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <div class="sec-label" style="color:var(--gold-light);">Отдельная задача №1: поднять Яндекс Карты с 4.3 до 4.7+</div>
+      <h3>Почему сейчас 4.3 и как забрать «Хорошее место»</h3>
+      <p style="margin-top:6px;">На Домклик и Zoon (4.9) клиенты нас хвалят. На Яндекс Картах всего ~30 оценок, поэтому 3–4 старых негативных комментария сбили средний балл до 4.3. Чтобы выйти на <strong>4.7+</strong> и попасть в тройку лучших в поиске, нужно <strong>35–40 свежих реальных отзывов с фото</strong> за 3–5 месяцев (плавно, по 2–3 в неделю).</p>
+    </div>
+    <div class="g3" style="margin-top:14px;">
+      <div style="background:rgba(255,255,255,.09);border-radius:8px;padding:11px 13px;">
+        <strong style="color:var(--gold-light);font-size:12.5px;">Шаг А · Точка сбора №1</strong>
+        <p style="font-size:12px;margin-top:3px;">Просить отзыв сразу после сборки коробки — когда человек рад, что дом вырос за 2 недели.</p>
       </div>
-      <div class="card" style="padding:10px 14px;">
-        <p><strong>Avito Pixel — 100 % наша монополия (1 из 18):</strong> никто не умеет делать ретаргетинг сайта в Авито и ML-оптимизацию Click-out.</p>
+      <div style="background:rgba(255,255,255,.09);border-radius:8px;padding:11px 13px;">
+        <strong style="color:var(--gold-light);font-size:12.5px;">Шаг Б · Папка сдачи</strong>
+        <p style="font-size:12px;margin-top:3px;">Печатать QR-код на отзыве при подписании акта + спокойно обзвонить сданных за 2023–2026 гг.</p>
       </div>
-      <div class="card" style="padding:10px 14px;">
-        <p><strong>Эскроу — новый стандарт:</strong> у 9 из 12 лидеров эскроу на первом экране. У нас ID 4155 есть, но на сайте не показан.</p>
+      <div style="background:rgba(255,255,255,.09);border-radius:8px;padding:11px 13px;">
+        <strong style="color:var(--gold-light);font-size:12.5px;">Шаг В · Витрина Карт</strong>
+        <p style="font-size:12px;margin-top:3px;">Залить 8 проектов в «Товары», выложить 3 готовые Сторис и поменять ссылку на <code>каркаскомфорт.рф</code>.</p>
       </div>
     </div>
   </div>
-  ${slideFooter()}
+  ${footer()}
 </section>
 
-<!-- ==================== СЛАЙД 5: ГЛУБОКИЙ РАЗБОР HARTWOOD ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(5, 'Обязательный разбор · Конкурент №1', 'Hartwood (hartwood.ru): полный рентген бизнеса, сайта и уязвимостей')}
-  <div class="body" style="gap:12px;">
-    <div class="card card--dark" style="padding:12px 16px;display:grid;grid-template-columns:1.3fr 1.2fr 1.1fr 1fr;gap:14px;">
-      <div>
-        <div class="kicker">Юрлицо и офис</div>
-        <p><strong style="color:#fff;">ИП Журавлёв О.С.</strong> (ИНН 693002206503, ОГРНИП 323... от <strong>2023 г.</strong>) · ул. Левитана 74Б · <strong>пн–пт 10–18</strong></p>
-      </div>
-      <div>
-        <div class="kicker">Линейки (21 проект)</div>
-        <p><code>Floors</code> (52–127 м², 3,99–8,29 млн) · <code>Barn</code> (74–103 м², 4,79–6,69 млн) · <code>ART</code> (10–16 млн) · <code>/pokraska</code></p>
-      </div>
-      <div>
-        <div class="kicker">География (100 % наша!)</div>
-        <p>д. <strong>Неготино, Колесниково, Олбово, Башмаково, Мотавино</strong>, Заволжский, Завидово</p>
-      </div>
-      <div>
-        <div class="kicker">Площадки и репутация</div>
-        <p>Карты <strong>4.7</strong> (~39) · ВК <strong>3,3k+</strong> · ЕИСЖС ID 7713 · Авито (14–17 млн) · <strong>Нет MAX</strong></p>
-      </div>
+<!-- ==================== СТРАНИЦА 7: РЕКЛАМА И ТРЕНДЫ 2027 ==================== -->
+<section class="page">
+  ${header(7, 'Раздел 6 · Реклама и тренды 2027', 'Сколько стоит заявка по каналам и куда вкладывать бюджет')}
+
+  <!-- 4 тренда простыми словами -->
+  <div class="g2" style="margin-bottom:16px;gap:10px;">
+    <div class="card" style="padding:12px 15px;">
+      <div class="sec-label">Тренд 1 · Эскроу по закону 186-ФЗ</div>
+      <p>Половина домов за 6–10 млн строится в ипотеку через эскроу. Без значка эскроу на сайте и в рекламе теряем каждого второго покупателя.</p>
     </div>
+    <div class="card" style="padding:12px 15px;">
+      <div class="sec-label">Тренд 2 · Компактные дома 80–120 м²</div>
+      <p>Люди выбирают практичный 1 этаж (2–3 спальни + кухня-гостиная + терраса). Это прямое попадание в наши лучшие проекты.</p>
+    </div>
+    <div class="card" style="padding:12px 15px;">
+      <div class="sec-label">Тренд 3 · Живые стройки вместо рендеров</div>
+      <p>Доверие дают видео прораба на объекте, проверка тепловизором/влагомером и отзывы жильцов после первой зимы со счетами за свет.</p>
+    </div>
+    <div class="card" style="padding:12px 15px;">
+      <div class="sec-label">Тренд 4 · Не зависеть от одного Поиска</div>
+      <p>Весной клик в Яндекс Поиске дорожает в 1,5 раза. Выигрывает связка: Авито + MAX Mini App + Товарная Директа + ВК + Поиск.</p>
+    </div>
+  </div>
 
-    <div class="grid-2" style="flex:1;min-height:0;">
-      <div class="card card--gold" style="display:flex;flex-direction:column;justify-content:space-between;">
-        <div>
-          <div class="kicker">Чем Hartwood выигрывает сегодня (что закрыть)</div>
-          <h3>Упаковка доверия и инженерные артефакты</h3>
-          <ul style="margin-top:8px;gap:7px;">
-            <li><strong>Финансовая безопасность на 1-м экране:</strong> эскроу + собственная кредитная линия ДОМ.РФ + аккредитация Сбера/Домклик + <strong>штатный ипотечный брокер</strong> + помощь с налоговым вычетом.</li>
-            <li><strong>Проверка аэродверью и тепловизором</strong> каждого дома на этапе тёплого контура — мгновенно снимает главный страх каркасника.</li>
-            <li><strong>Собственный покрасочный цех (<code>/pokraska</code>, масло RENNER):</strong> доп. трафик с Авито на покрашенную доску + сильный аргумент качества фасада.</li>
-            <li><strong>Понятная матрица из 4 серий (21 проект)</strong> и 14 страниц фотоотчётов с названиями реальных деревень Тверского района.</li>
-            <li><strong>Сильные Карты (4.7) и ВК (3 300+ подписчиков)</strong> с регулярными VK Клипами и живыми фотоотчётами.</li>
-          </ul>
-        </div>
-        <div style="margin-top:10px;padding-top:8px;border-top:1px solid #DFC289;font-size:12px;color:#6E470A;">
-          <strong>Их квиз:</strong> 3 шага (срок → участок → метраж), но в финале требуют сразу 3 поля (ФИО + Email + Тел) → потеря 20–30 % мобильных лидов.
-        </div>
+  <!-- График цены заявки -->
+  <div class="card" style="margin-bottom:16px;padding:16px 18px;">
+    <div class="sec-label">Ориентировочная цена одной заявки по каналам (2027)</div>
+    <div class="bars" style="margin-top:10px;gap:10px;">
+      <div class="bar-row" style="grid-template-columns:235px 1fr 115px;">
+        <div class="bar-name">Авито Про (витрина 18–24 шт.)</div>
+        <div class="bar-track"><div class="bar-fill bar-fill--me" style="width:18%;"></div></div>
+        <div class="bar-val">600 – 1 500 ₽</div>
       </div>
-
-      <div class="card card--ok" style="display:flex;flex-direction:column;justify-content:space-between;">
-        <div>
-          <div class="kicker" style="color:var(--ok);">Где Hartwood уязвим (наши 6 точек атаки)</div>
-          <h3>Технические, продуктовые и организационные дыры</h3>
-          <ul style="margin-top:8px;gap:7px;">
-            <li><strong>Слабый Tilda-сайт (46 URL, 2,63 с):</strong> 2 H1 на главной, <strong>0 H1 на всех карточках проектов</strong>, 0 JSON-LD, дубли в sitemap (<code>/floors90</code> vs <code>/floors_90</code>, <code>/thanks</code>), <strong>0 статей и 0 гео-страниц</strong>.</li>
-            <li><strong>Слепой MarTech:</strong> 2 конфликтующие Метрики, <strong>нет коллтрекинга, нет Avito Pixel, нет VK Pixel</strong>, нет YML-фида Директа.</li>
-            <li><strong>Нет MAX (ни канала, ни бота, ни Mini App)</strong>, нет Rutube, Дзена и YouTube — теряют аудиторию РФ на фоне ограничений WA/YT.</li>
-            <li><strong>Офис закрыт в субботу и воскресенье</strong> (пн–пт 10–18), тогда как мы работаем <strong>ежедневно 08:00–20:00</strong>.</li>
-            <li><strong>Непрозрачная базовая цена + ИП 2023 г.:</strong> на <code>/floors40</code> две разные цены на экране; на главной «>15 лет», а на <code>/pokraska</code> «с 2016 г.»; «семейная ипотека 6%» без условий банка — риск ФЗ-38.</li>
-          </ul>
-        </div>
-        <div style="margin-top:10px;padding-top:8px;border-top:1px solid #B0D8BF;font-size:12px;color:var(--brand-deep);">
-          <strong>Главный вывод:</strong> Hartwood берёт «красивой витриной», но вчистую проигрывает нам по технологичности сайта, реальной цене «до заезда» и MarTech.
-        </div>
+      <div class="bar-row" style="grid-template-columns:235px 1fr 115px;">
+        <div class="bar-name">ВК Реклама (ретаргет + конкуренты)</div>
+        <div class="bar-track"><div class="bar-fill bar-fill--me" style="width:23%;"></div></div>
+        <div class="bar-val">900 – 1 900 ₽</div>
+      </div>
+      <div class="bar-row" style="grid-template-columns:235px 1fr 115px;">
+        <div class="bar-name" style="color:var(--brand);font-weight:800;">Директ (MAX + РСЯ) → MAX Mini App</div>
+        <div class="bar-track"><div class="bar-fill bar-fill--me" style="width:27%;"></div></div>
+        <div class="bar-val" style="color:var(--ok);">1 100 – 2 200 ₽</div>
+      </div>
+      <div class="bar-row" style="grid-template-columns:235px 1fr 115px;">
+        <div class="bar-name" style="color:var(--brand);font-weight:800;">Авито Реклама (факт уже 1 376 ₽!)</div>
+        <div class="bar-track"><div class="bar-fill bar-fill--me" style="width:29%;"></div></div>
+        <div class="bar-val" style="color:var(--ok);">1 200 – 2 400 ₽</div>
+      </div>
+      <div class="bar-row" style="grid-template-columns:235px 1fr 115px;">
+        <div class="bar-name">Товарная Директа (готовый фид)</div>
+        <div class="bar-track"><div class="bar-fill bar-fill--hw" style="width:35%;"></div></div>
+        <div class="bar-val">1 500 – 2 800 ₽</div>
+      </div>
+      <div class="bar-row" style="grid-template-columns:235px 1fr 115px;">
+        <div class="bar-name">Директ Поиск — Тверь и область</div>
+        <div class="bar-track"><div class="bar-fill bar-fill--top" style="width:54%;"></div></div>
+        <div class="bar-val">2 200 – 4 500 ₽</div>
+      </div>
+      <div class="bar-row" style="grid-template-columns:235px 1fr 115px;">
+        <div class="bar-name">Директ Поиск — Север МО (чек 8–12 млн)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+        <div class="bar-val">4 500 – 8 500 ₽</div>
       </div>
     </div>
   </div>
-  ${slideFooter()}
-</section>
 
-<!-- ==================== СЛАЙД 6: СРАВНЕНИЕ ЯБЛОКИ К ЯБЛОКАМ ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(6, 'Продуктово-ценовой разбор', 'Честное сравнение «яблоки к яблокам»: Hartwood Barn 103 м² vs Каркас Комфорт')}
-  <div class="body" style="justify-content:space-between;">
-    <table>
-      <thead>
-        <tr>
-          <th style="width:20%;">Параметр конструктива и сметы</th>
-          <th style="width:27%;">Hartwood · <code>Barn 103 м²</code> (терраса 22,3 м²)</th>
-          <th style="width:24%;">Каркас Комфорт · Тёплый контур (~103 м²)</th>
-          <th style="width:29%;">Каркас Комфорт · <code>Павлинов 105 м²</code> (терраса 15 м²)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Цена на витрине сайта</strong></td>
-          <td style="background:#FDF6E7;"><strong>от 6 290 000 ₽</strong> (~61 068 ₽/м²)</td>
-          <td><strong>~5 871 000 ₽</strong> (57 000 ₽/м²; Авито 104 м² — 4,89 млн)</td>
-          <td style="background:#EAF3EC;"><strong>7 830 000 ₽</strong> (~74 571 ₽/м²)</td>
-        </tr>
-        <tr>
-          <td><strong>Силовой каркас (камерная сушка)</strong></td>
-          <td>Стены 45×140 мм, лаги/стропила 45×190 мм</td>
-          <td><strong>Стены 45×145 мм, лаги/стропила 45×195 мм</strong> (≤18 %)</td>
-          <td style="background:#EAF3EC;"><strong>Стены 45×145 мм, лаги/стропила 45×195 мм</strong> (≤18 %)</td>
-        </tr>
-        <tr>
-          <td><strong>Пирог пола (жёсткость и тепло)</strong></td>
-          <td><span class="badge b-warn">Фанера 12 мм</span> · без стяжки и тёплого пола</td>
-          <td>Черновой пол по контуру, сетка от грызунов</td>
-          <td style="background:#EAF3EC;"><span class="badge b-ok">Фанера 20 мм + ЭППС + стяжка 70 мм + водяной ТП</span></td>
-        </tr>
-        <tr>
-          <td><strong>Окна, фасад, кровля</strong></td>
-          <td>REHAU <strong>60 мм</strong>, клик-фальц Grand Line, покраска маслом RENNER</td>
-          <td>ПВХ-окна, фасад, металлочерепица / клик-фальц</td>
-          <td style="background:#EAF3EC;">Технониколь / имитация бруса, клик-фальц / МЧ, цоколь Grand Line</td>
-        </tr>
-        <tr>
-          <td><strong>Инженерия (свет, отопление, котельная)</strong></td>
-          <td><span class="badge b-no">НЕТ в цене</span></td>
-          <td><span class="badge b-muted">Опция / этап 2</span></td>
-          <td style="background:#EAF3EC;"><span class="badge b-ok">ВКЛЮЧЕНО</span> электрика, котёл 9 кВт, бойлер 100 л, подготовка под газ</td>
-        </tr>
-        <tr>
-          <td><strong>Наружные сети (вода + канализация)</strong></td>
-          <td><span class="badge b-no">НЕТ в цене</span></td>
-          <td><span class="badge b-muted">Опция / этап 2</span></td>
-          <td style="background:#EAF3EC;"><span class="badge b-ok">ВКЛЮЧЕНО</span> скважина до 40 м, насосная станция, биостанция СБО</td>
-        </tr>
-        <tr>
-          <td><strong>Чистовая отделка «заезжай и живи»</strong></td>
-          <td><span class="badge b-no">Вагонка без покраски</span> · нет с/у, дверей, полов</td>
-          <td><span class="badge b-muted">Без отделки</span></td>
-          <td style="background:#EAF3EC;"><span class="badge b-ok">ВКЛЮЧЕНО</span> 2×ГКЛВ/имитация, ламинат/кварцвинил, плитка с/у, двери</td>
-        </tr>
-        <tr>
-          <td><strong>РЕАЛЬНЫЙ ИТОГ ДО ЗАЕЗДА</strong></td>
-          <td style="background:#FBECEC;"><strong style="color:var(--danger);font-size:13.5px;">~8,5 – 9,5 млн ₽</strong> (+2,2–3,2 млн и 3–5 мес. доделок)</td>
-          <td>Зависит от отделки своими силами</td>
-          <td style="background:#1E4A35;color:#fff;"><strong style="color:var(--gold-light);font-size:13.5px;">7 830 000 ₽</strong> (фиксировано в договоре ООО)</td>
-        </tr>
-      </tbody>
-    </table>
+  <!-- Нижние 2 блока -->
+  <div class="g2" style="flex:1;">
+    <div class="card card--dark">
+      <div class="sec-label" style="color:var(--gold-light);">Экономика одного договора</div>
+      <p style="margin-top:6px;">При среднем чеке дома <strong>6,8 млн ₽</strong>:</p>
+      <ul class="clean" style="margin-top:8px;">
+        <li><strong>~30 заявок</strong> → ~15 целевых (с участком/бюджетом) → 4–5 выездов → <strong>1 договор</strong>.</li>
+        <li>Нормальная стоимость договора: <strong>90 – 130 тыс. ₽</strong> (это меньше <strong>2 %</strong> от чека при норме в ИЖС до 3 %).</li>
+        <li><strong>Важно:</strong> подключить коллтрекинг (~5–7 тыс. ₽/мес), чтобы видеть звонки с рекламы — 89 % конкурентов Твери этого не делают.</li>
+      </ul>
+    </div>
 
-    <div class="grid-2" style="margin-top:12px;">
-      <div class="card card--danger" style="padding:12px 15px;">
-        <div class="kicker" style="color:var(--danger);">Почему мы сейчас проигрываем на первом взгляде</div>
-        <p>На нашем сайте конфликт: в <code>pricing.json</code>/FAQ написано, что скважина и СБО не входят в «Под ключ», а в <code>projects.json</code> они уже в цене. Клиент видит <strong>6,29 млн</strong> у Hartwood vs <strong>7,83 млн</strong> у нас — и уходит, не поняв, что разница в <strong>2,5 млн ₽ сетей и ремонта</strong>!</p>
-      </div>
-      <div class="card card--ok" style="padding:12px 15px;">
-        <div class="kicker" style="color:var(--ok);">Как развернуть это в наш главный продающий козырь</div>
-        <p>На каждой карточке показывать <strong>две честные цены</strong> («Тёплый контур от 57 тыс./м²» и «Заезжай и живи с сетями и ремонтом») + запустить PDF-лид-магнит <strong>«12 скрытых доплат в сметах на 2,3 млн ₽»</strong> и полку <strong>«Готовые дома с участком»</strong> из Авито.</p>
-      </div>
+    <div class="card card--gold">
+      <div class="sec-label">Что делать в январе–феврале 2027</div>
+      <ul class="clean" style="margin-top:6px;">
+        <li><strong>2–10 января:</strong> ставки в Авито, РСЯ и ВК ниже на 25–35 %, а люди дома выбирают проекты. Запускаем мягкий расчёт в MAX Mini App и собираем базу.</li>
+        <li><strong>С 15 января:</strong> включаем офферы <em>«Фиксация цены на весну 2027»</em> и <em>«Зимняя сборка по промёрзшей дороге»</em>.</li>
+        <li><strong>В Авито Рекламе:</strong> больше не лить всё на 1 дом за 8,2 млн — вести на строительство от 57 тыс./м², на тех, кто ищет <strong>участки/септики</strong>, и догонять посетителей нашего сайта.</li>
+      </ul>
     </div>
   </div>
-  ${slideFooter()}
+  ${footer()}
 </section>
 
-<!-- ==================== СЛАЙД 7: СОЦСЕТИ, ВИДЕО И КОНВЕЙЕР ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(7, 'Соцсети, мессенджеры и видео', 'Где перегрев, где «голубые океаны» и как догнать лидеров за 6 месяцев')}
-  <div class="body" style="gap:12px;">
-    <div class="grid-2">
-      <div class="card">
-        <div class="kicker">Раскладка в медиаполе Твери</div>
-        <table style="font-size:11px;margin-top:4px;">
-          <thead><tr><th>Площадка</th><th>Лидеры Твери / ЦФО</th><th>Мы сейчас</th><th>Потенциал</th></tr></thead>
-          <tbody>
-            <tr><td><strong>ВКонтакте</strong></td><td>ТверьСтройка 10k+ · Hartwood 3,3k+</td><td>~1,4k подп.</td><td><span class="badge b-warn">Клипы + VK Ads</span></td></tr>
-            <tr><td><strong>MAX</strong></td><td>Брусина (канал); 9 СК — личка; Hartwood — 0</td><td><strong>Mini App</strong> (нет канала)</td><td><span class="badge b-ok">Голубой океан</span></td></tr>
-            <tr><td><strong>Дзен + Rutube</strong></td><td>Только Дачный Сезон (МО) · Тверь пуста</td><td>Нет</td><td><span class="badge b-ok">Голубой океан</span></td></tr>
-            <tr><td><strong>YouTube</strong></td><td>ТверьСтройка · Оснотек · Глушаков</td><td>Нет</td><td><span class="badge b-muted">Зеркало Shorts</span></td></tr>
-            <tr><td><strong>Карты Сторис</strong></td><td>Почти никто не ведёт системно</td><td><strong>3 ветки готовы</strong></td><td><span class="badge b-ok">Быстрый отрыв</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+<!-- ==================== СТРАНИЦА 8: ПОШАГОВЫЙ ПЛАН + 5 ВОПРОСОВ ==================== -->
+<section class="page" style="padding:30px 44px 48px;">
+  ${header(8, 'Раздел 7 · Дорожная карта', 'Понятный план действий на полгода и 5 решений для старта')}
 
-      <div class="card card--brand">
-        <div class="kicker">6 форматов, продающих доверие в ИЖС 2026–2027</div>
-        <ul style="margin-top:4px;gap:5px;">
-          <li><strong>Инструментальный контроль в кадре:</strong> влагомер доски + тепловизор/аэродверь — снимает страх щелей за 40 сек.</li>
-          <li><strong>Скрытые работы до зашивки:</strong> пароизоляция, стяжка 70 мм, контуры ТП, котельные (у нас уже есть фото в <code>cases.json</code>!).</li>
-          <li><strong>Честный рум-тур со сметой с сетями:</strong> без «цены в личку».</li>
-          <li><strong>Лицо прораба/руководителя в кадре:</strong> ответ ТверьСтройке.</li>
-          <li><strong>Визит к жильцам после 1-й зимы</strong> с квитанциями за отопление.</li>
-          <li><strong>Сериал «Дом от свай до ключей»</strong> + приглашение на показ в сб–вс.</li>
-        </ul>
+  <div class="stack" style="gap:10px;flex:1;">
+    <!-- Шаг 1 -->
+    <div class="card card--ok" style="padding:12px 16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <h3 style="margin:0;font-size:15px;color:var(--brand-deep);">Шаг 1. Ближайшие 2 недели — быстрые правки почти без вложений</h3>
+        <span class="pill pill--brand">Быстрый эффект</span>
       </div>
+      <ul class="clean check" style="gap:4px;">
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Переадресация (301)</strong> со старого сайта <code>karkascomfort.ru</code> на <code>каркаскомфорт.рф</code> + единый номер офиса (31 или 37).</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Вынести эскроу на видное место:</strong> показать на сайте аккредитацию <strong>Банка ДОМ.РФ (ID 4155)</strong> и Домклик (по ФЗ-38).</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Порядок в ценах:</strong> на каждой карточке <strong>две честные цены</strong> («Тёплый контур от 57 тыс./м²» и «Заезжай и живи с сетями»).</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Вернуть 8–12 реальных отзывов</strong> с Домклик/Карт/2ГИС; выложить на Карты 3 Сторис + 8 проектов и начать сбор отзывов.</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Поставить пиксель ВК</strong>, подключить бота MAX, добавить в квиз 2 вопроса («Участок» и «Оплата»), открыть <strong>MAX-канал</strong>.</li>
+      </ul>
     </div>
 
-    <!-- Конвейер переупаковки 1 -> 12 -->
+    <!-- Шаг 2 -->
     <div class="card card--gold" style="padding:12px 16px;">
-      <div class="kicker">Экономный продакшн-конвейер: 1 выезд на стройку в неделю (2 часа) → 12 единиц контента на 6 площадок</div>
-      <div style="display:grid;grid-template-columns:1.15fr repeat(6, 1fr);gap:8px;margin-top:8px;align-items:stretch;">
-        <div style="background:var(--dark);color:#fff;border-radius:7px;padding:9px 10px;font-size:11px;">
-          <div style="color:var(--gold-light);font-weight:800;margin-bottom:4px;">СЪЁМКА (2 ч)</div>
-          1 рум-тур 16:9<br>3 узла 9:16<br>15–20 фото<br>1 кружок MAX
-        </div>
-        <div style="background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-size:11px;">
-          <strong style="color:var(--brand);">1. VK Клипы</strong><br>3 вертикали 9:16 (900×1400) + карусель «Чертёж»
-        </div>
-        <div style="background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-size:11px;">
-          <strong style="color:var(--brand);">2. MAX-канал</strong><br>Кружок со стройки + 2 разбора → кнопка <strong>/max-app/</strong>
-        </div>
-        <div style="background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-size:11px;">
-          <strong style="color:var(--brand);">3. Дзен</strong><br>1 SEO-статья 3,5k зн. с фото + 3 ролика (UTM)
-        </div>
-        <div style="background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-size:11px;">
-          <strong style="color:var(--brand);">4. Rutube</strong><br>1 рум-тур 6 мин под поиск Яндекса + 3 Shorts
-        </div>
-        <div style="background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-size:11px;">
-          <strong style="color:var(--brand);">5. YouTube</strong><br>Зеркало рум-тура + 3 Shorts (траст для МО/AI)
-        </div>
-        <div style="background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-size:11px;">
-          <strong style="color:var(--brand);">6. Карты Сторис</strong><br>1 ветка (5–6 сл.) через <code>gen-story.sh</code>
-        </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <h3 style="margin:0;font-size:15px;">Шаг 2. Месяцы 1–2 — обходим Hartwood по рекламе, продукту и контенту</h3>
+        <span class="pill pill--gold">Рост заявок</span>
       </div>
+      <ul class="clean" style="gap:4px;">
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Яндекс Директ (3 кампании):</strong> Поиск Тверь/Север МО (на 8 страниц городов), Товарная по готовому фиду и трафик в MAX Mini App.</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Авито Реклама + Про:</strong> равномерный показ, перехват покупателей участков/септиков, ретаргет по пикселю Авито + 18–24 карточки.</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Реклама ВК</strong> (30–40 тыс. ₽/мес на посетителей сайта и подписчиков Hartwood/Оснотека/ТверьСтройки) + <strong>коллтрекинг</strong>.</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Усилить сайт:</strong> полка «Готовые дома с участком», запись на <strong>«Открытую стройку в сб–вс»</strong>, 7 разделов каталога + <strong>Калининский р-н и Завидово</strong>.</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Доверие и видео:</strong> проверка тепловизором/аэродверью (~10–15 тыс./дом), 3 видеоотзыва жильцов и 1 съёмка в неделю на 6 площадок.</li>
+      </ul>
     </div>
 
-    <div class="grid-3">
-      <div class="card" style="padding:10px 14px;">
-        <p><strong>Быстрый старт за 0 ₽ (неделя 1):</strong> перемонтировать 5 готовых вертикалей из <code>videos.json</code> + выложить ещё 4 ветки Сторис Карт.</p>
+    <!-- Шаг 3 -->
+    <div class="card" style="padding:12px 16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <h3 style="margin:0;font-size:15px;">Шаг 3. Месяцы 3–6 — закрепляемся в ТОП-3 Твери и севера МО</h3>
+        <span class="pill pill--muted">К лету 2027</span>
       </div>
-      <div class="card" style="padding:10px 14px;">
-        <p><strong>Обход Hartwood в ВК за 6 мес.:</strong> 3 клипа/нед + VK Ads (30–40 тыс. ₽/мес на подписчиков Hartwood/Оснотека/КП) → <strong>3 500–4 200 подп.</strong></p>
-      </div>
-      <div class="card" style="padding:10px 14px;">
-        <p><strong>Гео-перехват в посёлках:</strong> клипы с геотегами Неготино, Колесниково, Олбово, Гришкино, Поддубья бьют прямо в соседей Hartwood.</p>
-      </div>
+      <ul class="clean" style="gap:4px;">
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Расширить каталог до 16–20 проектов в 4 сериях</strong> («Компакт», «Комфорт», «Барн», «Простор» — убрать фамилии, добавить 2-этажные).</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Заводская покраска фасада</strong> через партнёра в Твери (закрываем последний козырь Hartwood) + эскроу в <strong>Сбере</strong>.</li>
+        <li style="font-size:12.3px;line-height:1.38;"><strong>Яндекс Карты 4.7–4.8+</strong> («Хорошее место»), обгон Hartwood в ВК (3 500–4 200 подп.) и <strong>40–70 целевых заявок/мес</strong>.</li>
+      </ul>
     </div>
-  </div>
-  ${slideFooter()}
-</section>
 
-<!-- ==================== СЛАЙД 8: SEO, КАРТЫ И GEO / ИИ-ПОИСК ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(8, 'Органический поиск, Карты и ИИ', 'SEO, выход на 4.8+ в Яндекс Картах и захват GEO / ИИ-поиска Твери')}
-  <div class="body" style="gap:14px;">
-    <div class="grid-3" style="flex:1;">
-      <div class="card">
-        <div class="kicker">1 · Техническое и коммерческое SEO</div>
-        <h3>Обходим Tilda Hartwood и догоняем каталоги</h3>
-        <ul style="margin-top:6px;gap:6px;">
-          <li><strong>301-редирект <code>karkascomfort.ru → каркаскомфорт.рф</code></strong> — закрываем раздвоение бренда.</li>
-          <li><strong>Единый NAP:</strong> зафиксировать офис (31 или 37), тел. и почту на всех площадках.</li>
-          <li><strong>7 статических SEO-хабов каталога</strong> (<code>/odnoetazhnye/</code>, <code>/barnhaus/</code>, <code>/s-terrasoj/</code>, <code>/do-100-m2/</code>, <code>/100-150-m2/</code>, <code>/dlya-pmzh/</code>, <code>/pod-ipoteku-eskrou/</code>).</li>
-          <li><strong>Расширить каталог с 8 до 16–20 проектов</strong> (добавить компакт 45–60 м², барны, 1,5/2 этажа).</li>
-          <li><strong>Гео-кластер №2:</strong> <strong>Калининский округ</strong> (деревни битвы с Hartwood!), <strong>Завидово</strong>, В. Волочёк, Талдом/Истра.</li>
-          <li>Подключить <strong>GSC</strong> и <strong>Bing Webmaster</strong> (индекс для ChatGPT).</li>
-        </ul>
-      </div>
-
-      <div class="card card--gold">
-        <div class="kicker">2 · Яндекс Карты (4.3 → 4.7–4.8+) и Агрегаторы</div>
-        <h3>Математика «Хорошего места»</h3>
-        <p style="margin-bottom:8px;">Сейчас ~30 оценок и <strong>4.3</strong> (3–4 старых негатива обвалили средний балл). Для <strong>4.7+</strong> и попадания в топ-3 гео-колдунщика нужно <strong>35–40 свежих реальных «пятёрок»</strong> за 3–5 мес. (плавно, 2–3/нед).</p>
-        <ul style="gap:5px;">
-          <li><strong>2 точки сбора:</strong> после сдачи коробки (пик эмоций) + QR на папке договора при сдаче ключей + мягкий обзвон сданных 2023–2026 гг.</li>
-          <li><strong>Упаковка Яндекс Бизнеса:</strong> загрузить 8 проектов в «Товары», публиковать 2 Сторис/мес., сменить URL на <code>каркаскомфорт.рф</code>.</li>
-          <li><strong>ЕИСЖС <code>строим.дом.рф</code> (ID 4155):</strong> обновить проекты, доподключить эскроу <strong>Сбера</strong> (как у Hartwood).</li>
-          <li><strong>Пустая ниша:</strong> занять каталог <strong>Лесстрой</strong> в Твери (0 лидеров из нашей выборки!).</li>
-        </ul>
-      </div>
-
-      <div class="card card--ok">
-        <div class="kicker" style="color:var(--ok);">3 · GEO / ИИ-поиск (Окно свободно!)</div>
-        <h3>Стать #1 в Яндекс Нейро, ChatGPT и Perplexity</h3>
-        <p style="margin-bottom:8px;">Тест ИИ-ответов показал: <strong>ни мы, ни Hartwood ещё не закрепились в шорт-листе ИИ по Твери</strong>. Первыми заберём статус эталона:</p>
-        <ul style="gap:5px;">
-          <li><strong>Машиночитаемый слой (0 конкурентов!):</strong> выложить <code>/llms.txt</code> (паспорт ООО, ИНН, ID 4155, цены, гео) и <code>/pricing.md</code>.</li>
-          <li><strong>Entity Graph:</strong> расширить <code>GeneralContractor.sameAs</code> (Карты, 2ГИС, ЕИСЖС, Домклик, ВК, MAX, Zoon) + <code>taxID</code>.</li>
-          <li><strong>Обновить топ-15 из 40 статей:</strong> прямой ответ 40–60 слов вверху, таблицы смет, ссылки на СП 31-105 / ФЗ-186, живой автор-инженер (<code>Person</code>).</li>
-          <li><strong>Внешний консенсус (6,5× к рекомендациям):</strong> Карты ≥ 4.7 + статьи в Дзене и VC.ru + 2–3 комментария в СМИ Твери (<code>tverigrad.ru</code>, <code>afanasy.biz</code>).</li>
-        </ul>
-      </div>
+    <!-- 5 вопросов -->
+    <div class="card card--dark" style="padding:13px 16px;">
+      <div class="sec-label" style="color:var(--gold-light);margin-bottom:5px;">5 вопросов к вам, чтобы запустить Шаг 1</div>
+      <p style="font-size:12.2px;line-height:1.48;">
+        <strong>1.</strong> Подтверждаете вывод на сайт блока про эскроу в Банке ДОМ.РФ (<code>строим.дом.рф</code> ID 4155) и Домклик?<br>
+        <strong>2.</strong> Какой номер офиса верный на ул. Серебряная, 12 — <strong>31</strong> или <strong>37</strong>? Есть ли доступ к <code>karkascomfort.ru</code>?<br>
+        <strong>3.</strong> Показываем на проектах сразу 2 цены («Контур» и «С сетями») и выводим на сайт готовые дома с участками?<br>
+        <strong>4.</strong> Переносим 8–12 реальных отзывов на сайт и рассматриваем ли проверку тепловизором/аэродверью?<br>
+        <strong>5.</strong> Пришлите <code>@username</code> бота MAX — пропишем в сайте, чтобы реклама вела прямо в мини-приложение.
+      </p>
     </div>
   </div>
-  ${slideFooter()}
-</section>
-
-<!-- ==================== СЛАЙД 9: ПЛАТНЫЙ ТРАФИК И ЭКОНОМИКА ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(9, 'Перформанс-маркетинг и MarTech', 'Экономика каналов, перехват трафика у Hartwood и апгрейд стека')}
-  <div class="body" style="gap:12px;">
-    <table>
-      <thead>
-        <tr>
-          <th style="width:27%;">Канал / Связка</th>
-          <th style="width:11%;">CPC</th>
-          <th style="width:10%;">CR в лид</th>
-          <th style="width:13%;">CPL (все)</th>
-          <th style="width:13%;">CPQL (квал.)</th>
-          <th style="width:26%;">Главный удар по конкурентам</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Директ Поиск — Тверь и ТО</strong></td>
-          <td>65–140 ₽</td>
-          <td>2,5–3,8 %</td>
-          <td>2 200–4 500 ₽</td>
-          <td>4 000–7 500 ₽</td>
-          <td>Ведём на 8 <code>/geo/*</code> и проекты (у Hartwood 0 гео)</td>
-        </tr>
-        <tr>
-          <td><strong>Директ Поиск — Север МО</strong></td>
-          <td>130–280 ₽</td>
-          <td>2,2–3,2 %</td>
-          <td>4 500–8 500 ₽</td>
-          <td>8 500–15 000 ₽</td>
-          <td>Отдельная РК на Клин/Дмитров/Дубну (чек 8–12 млн)</td>
-        </tr>
-        <tr class="row-me">
-          <td><strong>Директ Товарная РК (YML-фид 14 офферов)</strong></td>
-          <td>22–55 ₽</td>
-          <td>1,8–3,0 %</td>
-          <td><strong>1 500–2 800 ₽</strong></td>
-          <td>3 800–6 500 ₽</td>
-          <td>Готовый фид с чистыми фото — 0 аналогов в Твери</td>
-        </tr>
-        <tr class="row-me">
-          <td><strong>Директ (MAX + РСЯ) → /go-max/ и /max-app/</strong></td>
-          <td>18–45 ₽</td>
-          <td>3,0–5,5 %</td>
-          <td><strong>1 100–2 200 ₽</strong></td>
-          <td>2 800–5 200 ₽</td>
-          <td>24/7 расчёт + автоответ в чат MAX + 0 % потерь</td>
-        </tr>
-        <tr class="row-me">
-          <td><strong>Avito Ads (even, cap 3–4, перехват + ретаргет)</strong></td>
-          <td>15–35 ₽</td>
-          <td>1,8–4,0 %</td>
-          <td><strong>1 200–2 400 ₽</strong></td>
-          <td>3 000–5 800 ₽</td>
-          <td>Факт 1 376 ₽! Монополия пикселя 5460529 + «Избранное»</td>
-        </tr>
-        <tr>
-          <td><strong>Авито Про (витрина 18–24 карточек)</strong></td>
-          <td>—</td>
-          <td>—</td>
-          <td>600–1 500 ₽</td>
-          <td>2 200–5 500 ₽</td>
-          <td>Шаблон «Чертёж» + автоответчик 15 сек + CRM</td>
-        </tr>
-        <tr>
-          <td><strong>VK Реклама (ретаргет + ключи + полигоны КП)</strong></td>
-          <td>15–35 ₽</td>
-          <td>2,5–4,5 %</td>
-          <td>900–1 900 ₽</td>
-          <td>3 200–6 000 ₽</td>
-          <td>Подписчики Hartwood/Оснотека/ТверьСтройки</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="grid-3" style="flex:1;">
-      <div class="card card--dark">
-        <div class="kicker">Целевая юнит-экономика (чек ~6,8 млн ₽)</div>
-        <p style="font-size:13px;line-height:1.5;margin-top:4px;">
-          <strong>28–33 лида</strong> → 14–16 MQL (50 %) → 4–5 выездов (28 %) → <strong style="color:var(--gold-light);">1 договор (25 %)</strong>.<br><br>
-          Целевой <strong>CAC: 90 000 – 130 000 ₽</strong><br>
-          <strong>ДРР: 1,3 – 2,0 %</strong> (при норме ИЖС до 3 %).
-        </p>
-      </div>
-
-      <div class="card card--gold">
-        <div class="kicker">Окно сезонности: Январь–Февраль 2027</div>
-        <ul style="margin-top:4px;">
-          <li><strong>2–10 янв:</strong> ставки РСЯ/Авито/VK ниже на 25–35 % — собираем дешёвые базы ретаргетинга и расчёты в MAX Mini App.</li>
-          <li><strong>15 янв – 28 фев:</strong> офферы <em>«Фиксация цены на весну 2027»</em> и <em>«Зимняя сборка по промёрзшему подъезду»</em> (до весеннего +50 % CPC).</li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <div class="kicker">MarTech-апгрейд (приоритет внедрения)</div>
-        <ul style="margin-top:4px;">
-          <li><strong>P0 (1 час, 0 ₽):</strong> установить <strong>VK Pixel</strong> (Top.Mail.Ru) + подключить <code>maxBot</code>.</li>
-          <li><strong>P0 (3 часа, 0 ₽):</strong> добавить в квиз 2 вопроса квалификации (Участок + Оплата/Эскроу) без Email!</li>
-          <li><strong>P1 (5–7 тыс./мес):</strong> <strong>Коллтрекинг</strong> (Callibri/UIS/Calltouch) с <code>call_qualified</code> в Метрику.</li>
-          <li><strong>P1:</strong> чаты Авито Про → CRM + <code>?export=metrika</code>.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-  ${slideFooter()}
-</section>
-
-<!-- ==================== СЛАЙД 10: ДОРОЖНАЯ КАРТА + РЕШЕНИЯ ==================== -->
-<section class="slide">
-  <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-  ${slideHeader(10, 'План действий Q1–Q2 2027', 'Мастер-дорожная карта выхода в ТОП-3 Твери и севера МО')}
-  <div class="body" style="justify-content:space-between;gap:12px;">
-    <div class="grid-3" style="flex:1;">
-      <div class="card card--ok" style="display:flex;flex-direction:column;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span class="badge b-brand">ЭТАП 1 · НЕДЕЛИ 1–2</span>
-          <span style="font-size:11px;font-weight:700;color:var(--ok);">Quick Wins</span>
-        </div>
-        <h3>Закрываем утечки и включаем козыри</h3>
-        <ul style="margin-top:6px;gap:5px;">
-          <li><strong>301-редирект</strong> <code>karkascomfort.ru → каркаскомфорт.рф</code> + единый NAP (офис 31/37).</li>
-          <li>Вынести на сайт <strong>Эскроу ДОМ.РФ (ID 4155) + Домклик + ООО</strong> (по ФЗ-38).</li>
-          <li>Починить цены: <strong>2 честные цены</strong> («Контур» vs «С сетями и ремонтом») на каждой карточке.</li>
-          <li>Вернуть <strong>8–12 реальных отзывов</strong> на сайт + запустить сбор на Картах и выложить 3 Сторис.</li>
-          <li>Установить <strong>VK Pixel</strong>, <code>/llms.txt</code>, <code>/pricing.md</code>, GSC, <code>maxBot</code> + открыть <strong>MAX-канал</strong>.</li>
-          <li>Перемонтировать 5 роликов <code>videos.json</code> в 8–10 клипов.</li>
-        </ul>
-      </div>
-
-      <div class="card card--gold" style="display:flex;flex-direction:column;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span class="badge b-gold">ЭТАП 2 · МЕСЯЦЫ 1–2</span>
-          <span style="font-size:11px;font-weight:700;color:var(--warn);">Обходим Hartwood</span>
-        </div>
-        <h3>Трафик, продукт и 6-площадочный конвейер</h3>
-        <ul style="margin-top:6px;gap:5px;">
-          <li><strong>Яндекс Директ:</strong> Поиск ТО/МО (на 8 <code>/geo/*</code>) + Товарная РК (YML-фид) + MAX/РСЯ → <code>/go-max/</code>.</li>
-          <li><strong>Avito Ads (even, cap 3–4):</strong> Click-in на подряд + перехват участков + <strong>ретаргет 5460529 и «Избранное»</strong>.</li>
-          <li><strong>VK Ads</strong> (30–40 тыс./мес) на ретаргет и базы конкурентов + <strong>Коллтрекинг</strong>.</li>
-          <li>Полка <strong>«Готовые дома с участком»</strong> + <strong>«Открытая стройка в сб–вс»</strong> + PDF-лид-магнит.</li>
-          <li><strong>7 SEO-хабов каталога</strong> + 4 гео (<strong>Калининский округ, Завидово</strong>) + Лесстрой + Сбер эскроу.</li>
-          <li>Внедрить <strong>тепловизор/аэродверь</strong> + 3 видеоотзыва жильцов + конвейер 1 выезд/нед.</li>
-        </ul>
-      </div>
-
-      <div class="card" style="display:flex;flex-direction:column;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span class="badge" style="background:var(--dark);color:#fff;">ЭТАП 3 · МЕСЯЦЫ 3–6</span>
-          <span style="font-size:11px;font-weight:700;color:var(--muted);">Лидерство 2027</span>
-        </div>
-        <h3>Системное доминирование в регионе</h3>
-        <ul style="margin-top:6px;gap:5px;">
-          <li><strong>16–20 проектов в 4 линейках</strong> (<code>Компакт</code>, <code>Комфорт</code>, <code>Барн</code>, <code>Простор</code> — уход от фамилий).</li>
-          <li>Каталог <strong>«Участок + Дом под ключ»</strong> с брокерами Калининского и Конаковского р-нов.</li>
-          <li>Опция <strong>«Заводская окраска фасада в цеху»</strong> (закрываем последний козырь Hartwood).</li>
-          <li><strong>Яндекс Карты 4.7–4.8+</strong> (65–80 оценок, «Хорошее место») + <strong>GEO #1</strong> (Дзен, VC, СМИ Твери).</li>
-          <li>Серия <strong>«Дом после 1–2 зим с квитанциями»</strong> (Rutube, VK, YT).</li>
-          <li><strong>Цель к лету 2027:</strong> ВК 3,5–4,2k+, MAX 1,2k+, <strong>40–70 квал. лидов/мес</strong>, ДРР ≤ 2 %.</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="card card--dark" style="padding:11px 16px;">
-      <div style="display:flex;align-items:center;gap:14px;">
-        <span class="badge b-gold" style="white-space:nowrap;">5 РЕШЕНИЙ СОБСТВЕННИКА ДЛЯ СТАРТА</span>
-        <p style="font-size:11.8px;color:#DCE2DC;line-height:1.38;">
-          <strong>1)</strong> Подтвердить вывод <strong>эскроу ДОМ.РФ (ID 4155) + Домклик</strong> на сайт;
-          <strong>2)</strong> Уточнить офис (<strong>31</strong> или <strong>37</strong>) и доступ к <code>karkascomfort.ru</code> (301);
-          <strong>3)</strong> Утвердить 2 цены на карточках + полку «Дома с участком»;
-          <strong>4)</strong> Согласовать тепловизор/аэродверь и перенос реальных отзывов;
-          <strong>5)</strong> Передать <code>@username</code> бота MAX для <code>site.json</code>.
-        </p>
-      </div>
-    </div>
-  </div>
-  ${slideFooter()}
+  ${footer()}
 </section>
 
 </body>
@@ -1027,13 +950,12 @@ const html = `<!doctype html>
 (async () => {
   fs.mkdirSync(path.dirname(OUT_PDF), { recursive: true });
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2 });
   await page.setContent(html, { waitUntil: 'networkidle' });
 
-  // Check for overflow on every slide
   const audit = await page.evaluate(() => {
-    return [...document.querySelectorAll('.slide')].map((el, i) => ({
-      slide: i + 1,
+    return [...document.querySelectorAll('.page')].map((el, i) => ({
+      page: i + 1,
       scrollH: el.scrollHeight,
       clientH: el.clientHeight,
       overflowY: el.scrollHeight > el.clientHeight + 2,
@@ -1043,22 +965,22 @@ const html = `<!doctype html>
 
   await page.pdf({
     path: OUT_PDF,
-    width: '1280px',
-    height: '720px',
+    width: '794px',
+    height: '1123px',
     printBackground: true,
     margin: { top: 0, right: 0, bottom: 0, left: 0 },
   });
 
   if (sheetOut) {
-    const slides = await page.locator('.slide').all();
+    const pages = await page.locator('.page').all();
     const shots = [];
-    for (const s of slides) {
-      shots.push((await s.screenshot({ type: 'jpeg', quality: 86 })).toString('base64'));
+    for (const p of pages) {
+      shots.push((await p.screenshot({ type: 'jpeg', quality: 86 })).toString('base64'));
     }
-    const sp = await browser.newPage({ viewport: { width: 1320, height: 1920 } });
+    const sp = await browser.newPage({ viewport: { width: 1240, height: 1750 } });
     await sp.setContent(`<!doctype html><html><body style="margin:0;background:#111;padding:14px;">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        ${shots.map((b, i) => `<img src="data:image/jpeg;base64,${b}" style="width:100%;display:block;border:1px solid #333;border-radius:6px;">`).join('')}
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+        ${shots.map((b) => `<img src="data:image/jpeg;base64,${b}" style="width:100%;display:block;border:1px solid #333;border-radius:6px;">`).join('')}
       </div></body></html>`);
     await sp.screenshot({ path: sheetOut, type: 'jpeg', quality: 86, fullPage: true });
   }
