@@ -23,7 +23,8 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
   const metrikaId = String(site.metrika || '113852042');
   const avitoPixel = site.avitoPixel ? Number(site.avitoPixel) : 0;
   const maxBot = String(site.maxBot || '').replace(/^@/, '').trim();
-  const maxFallback = String(site.max || '');
+  const maxDmUrl = String(site.max || 'https://max.ru/u/f9LHodD0cOKKcpdE46yYjXMR_UssPlZ4D6zTfEXc15ZJ8GN385ht40KzJFs').trim();
+  const maxFallback = maxDmUrl;
 
   // Подготовка чистых рендеров (включая -800.jpg и рендеры пакетов k.viz) без водяных знаков
   const cleanOut = `${outDir}/assets/img/clean`;
@@ -399,15 +400,29 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .brand__name { font-size: 14.5px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
     .brand__sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .call-btn {
+    .topbar__actions {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .dm-top-btn {
       display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-      min-height: 44px; padding: 0 14px; border-radius: var(--r-pill);
-      background: var(--surface); border: 1px solid var(--line-strong);
-      color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600;
+      min-height: 40px; padding: 0 13px; border-radius: var(--r-pill);
+      background: var(--brand); border: 1px solid var(--brand);
+      color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 700;
+      box-shadow: 0 4px 12px -4px rgba(25, 59, 41, 0.38);
       transition: transform 150ms var(--ease), background 150ms var(--ease);
     }
-    .call-btn:active { transform: scale(0.96); background: var(--surface-2); }
-    .call-btn svg { width: 15px; height: 15px; stroke: var(--brand); fill: none; stroke-width: 1.8; }
+    .dm-top-btn:active { transform: scale(0.96); background: var(--brand-press); }
+    .dm-top-btn svg { width: 15px; height: 15px; fill: currentColor; flex-shrink: 0; }
+
+    .call-btn {
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--line-strong);
+      color: var(--ink); text-decoration: none;
+      transition: transform 150ms var(--ease), background 150ms var(--ease);
+    }
+    .call-btn:active { transform: scale(0.95); background: var(--surface-2); }
+    .call-btn svg { width: 16px; height: 16px; stroke: var(--brand); fill: none; stroke-width: 1.85; }
 
     /* Главный контейнер */
     .app {
@@ -913,17 +928,41 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .sheet__scroll { flex: 1; overflow-y: auto; padding: 14px 14px 22px; -webkit-overflow-scrolling: touch; }
     .sheet__foot {
       flex-shrink: 0; border-top: 1px solid var(--line); background: var(--surface);
-      padding: 11px 16px calc(11px + var(--safe-b));
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 14px calc(11px + var(--safe-b));
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .sheet__price { font-size: 19px; font-weight: 800; color: var(--ink); line-height: 1.1; }
-    .sheet__plbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .sheet__foot-actions {
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .sheet__foot-actions--full { width: 100%; }
+    .sheet__dm {
+      width: 48px; height: 48px; border-radius: var(--r-ctrl);
+      background: var(--brand-soft); border: 1px solid rgba(25, 59, 41, 0.16);
+      color: var(--brand); text-decoration: none; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 150ms var(--ease), background 150ms var(--ease);
+    }
+    .sheet__dm:active { transform: scale(0.96); background: #D7E3DA; }
+    .sheet__dm svg { width: 19px; height: 19px; fill: currentColor; }
+    .sheet__price { font-size: 18.5px; font-weight: 800; color: var(--ink); line-height: 1.1; }
+    .sheet__plbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
     .sheet__cta {
-      min-height: 48px; padding: 0 18px; border-radius: var(--r-ctrl); border: 0;
+      min-height: 48px; padding: 0 16px; border-radius: var(--r-ctrl); border: 0;
       background: var(--brand); color: #FFFFFF; font-size: 14.5px; font-weight: 700;
       white-space: nowrap; cursor: pointer; flex-shrink: 0;
     }
-    .sheet__cta--full { width: 100%; }
+    .sheet__cta--full { flex: 1; width: auto; }
+
+    .dm-lead-link {
+      margin-top: 10px; width: 100%; min-height: 46px; padding: 10px 14px;
+      border-radius: var(--r-ctrl); border: 1px solid rgba(25, 59, 41, 0.18);
+      background: var(--brand-soft); color: var(--brand); text-decoration: none;
+      font-size: 13.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 150ms var(--ease), background 150ms var(--ease);
+    }
+    .dm-lead-link:active { transform: scale(0.98); background: #D7E3DA; }
+    .dm-lead-link svg { width: 17px; height: 17px; fill: currentColor; flex-shrink: 0; }
 
     /* Мультирежимная галерея в досье */
     .gal-wrap {
@@ -1207,7 +1246,9 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     @media (max-width: 374px) {
       .hero__title { font-size: 24px; }
       h1 { font-size: 22px; }
-      .call-btn { padding: 0 11px; font-size: 12.5px; }
+      .dm-top-btn { padding: 0 11px; font-size: 12.5px; }
+      .sheet__price { font-size: 17px; }
+      .sheet__cta { padding: 0 13px; font-size: 13.5px; }
       .calc-dock__sum { font-size: 18.5px; }
       .calc-dock__cta { padding: 0 13px; font-size: 13.5px; }
       .area-big { font-size: 24px; }
@@ -1227,10 +1268,15 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
           <div class="brand__sub" id="greeting">Тверь, область и Север МО</div>
         </div>
       </div>
-      <a class="call-btn" href="tel:+79201716969">
-        <svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
-        <span>Позвонить</span>
-      </a>
+      <div class="topbar__actions">
+        <a class="dm-top-btn" href="${maxDmUrl}" target="_blank" rel="noopener" data-max-dm="topbar" aria-label="Написать в личные сообщения MAX">
+          <svg viewBox="0 0 25 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.3405 23.9342C9.97568 23.9342 8.87728 23.5899 6.97252 22.2125C5.76041 23.762 1.94518 24.9672 1.77774 22.9012C1.77774 21.3535 1.42788 20.0492 1.04269 18.6132C0.570922 16.8544 0.0461426 14.898 0.0461426 12.0546C0.0461426 5.27426 5.6424 0.175079 12.2777 0.175079C18.913 0.175079 24.1153 5.52322 24.1153 12.1205C24.1153 18.7178 18.7474 23.9342 12.3405 23.9342ZM12.4368 6.03673C9.20791 5.86848 6.68817 8.0948 6.13253 11.5794C5.6724 14.465 6.48821 17.9812 7.18602 18.1582C7.51488 18.2416 8.35763 17.564 8.87711 17.0475C9.73154 17.5981 10.712 18.0245 11.8019 18.0813C15.1168 18.254 18.0544 15.6761 18.228 12.382C18.4016 9.08792 15.7517 6.20946 12.4368 6.03673Z"/></svg>
+          <span>Написать</span>
+        </a>
+        <a class="call-btn" href="tel:+79201716969" aria-label="Позвонить: 8 (920) 171-69-69">
+          <svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -1413,11 +1459,16 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
         <div id="d-body"></div>
       </div>
       <div class="sheet__foot" id="d-foot">
-        <div id="d-price-box">
+        <div id="d-price-box" style="min-width:0;">
           <div class="sheet__price tnum" id="d-foot-price"></div>
-          <div class="sheet__plbl" id="d-foot-lbl"></div>
+          <div class="sheet__plbl" id="d-foot-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
         </div>
-        <button type="button" class="sheet__cta" id="d-cta">Получить смету</button>
+        <div class="sheet__foot-actions" id="d-foot-actions">
+          <a class="sheet__dm" href="${maxDmUrl}" target="_blank" rel="noopener" data-max-dm="dossier" aria-label="Написать в личку MAX" title="Написать в личку MAX">
+            <svg viewBox="0 0 25 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.3405 23.9342C9.97568 23.9342 8.87728 23.5899 6.97252 22.2125C5.76041 23.762 1.94518 24.9672 1.77774 22.9012C1.77774 21.3535 1.42788 20.0492 1.04269 18.6132C0.570922 16.8544 0.0461426 14.898 0.0461426 12.0546C0.0461426 5.27426 5.6424 0.175079 12.2777 0.175079C18.913 0.175079 24.1153 5.52322 24.1153 12.1205C24.1153 18.7178 18.7474 23.9342 12.3405 23.9342ZM12.4368 6.03673C9.20791 5.86848 6.68817 8.0948 6.13253 11.5794C5.6724 14.465 6.48821 17.9812 7.18602 18.1582C7.51488 18.2416 8.35763 17.564 8.87711 17.0475C9.73154 17.5981 10.712 18.0245 11.8019 18.0813C15.1168 18.254 18.0544 15.6761 18.228 12.382C18.4016 9.08792 15.7517 6.20946 12.4368 6.03673Z"/></svg>
+          </a>
+          <button type="button" class="sheet__cta" id="d-cta">Получить смету</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1472,6 +1523,10 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
             </label>
             <div class="err" id="l-err"></div>
             <button type="submit" class="btn" id="l-submit">Отправить смету в MAX</button>
+            <a class="dm-lead-link" href="${maxDmUrl}" target="_blank" rel="noopener" data-max-dm="lead_sheet">
+              <svg viewBox="0 0 25 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.3405 23.9342C9.97568 23.9342 8.87728 23.5899 6.97252 22.2125C5.76041 23.762 1.94518 24.9672 1.77774 22.9012C1.77774 21.3535 1.42788 20.0492 1.04269 18.6132C0.570922 16.8544 0.0461426 14.898 0.0461426 12.0546C0.0461426 5.27426 5.6424 0.175079 12.2777 0.175079C18.913 0.175079 24.1153 5.52322 24.1153 12.1205C24.1153 18.7178 18.7474 23.9342 12.3405 23.9342ZM12.4368 6.03673C9.20791 5.86848 6.68817 8.0948 6.13253 11.5794C5.6724 14.465 6.48821 17.9812 7.18602 18.1582C7.51488 18.2416 8.35763 17.564 8.87711 17.0475C9.73154 17.5981 10.712 18.0245 11.8019 18.0813C15.1168 18.254 18.0544 15.6761 18.228 12.382C18.4016 9.08792 15.7517 6.20946 12.4368 6.03673Z"/></svg>
+              <span>Написать напрямую в личку MAX</span>
+            </a>
           </form>
         </div>
         <div id="l-ok-wrap" class="ok-box" style="display:none;">
@@ -1597,6 +1652,25 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     function reachGoal(name, params) {
       try { if (typeof window.ym === 'function') window.ym(DATA.metrikaId, 'reachGoal', name, params || {}); } catch (_) {}
     }
+
+    /* ---------- Прямой переход в личные сообщения MAX (как на сайте) ---------- */
+    function bindMaxDmLinks() {
+      document.querySelectorAll('[data-max-dm]').forEach((link) => {
+        if (link.dataset.dmBound) return;
+        link.dataset.dmBound = '1';
+        link.addEventListener('click', (e) => {
+          const url = DATA.maxFallback || link.getAttribute('href') || '';
+          if (!url) return;
+          haptic('light');
+          reachGoal('max_click', { place: link.dataset.maxDm || 'miniapp' });
+          if (isMaxEnv && WA && typeof WA.openMaxLink === 'function') {
+            e.preventDefault();
+            try { safePromise(WA.openMaxLink(url)); } catch (_) { location.href = url; }
+          }
+        });
+      });
+    }
+    bindMaxDmLinks();
 
     /* ---------- MAX Bridge ---------- */
     let maxUser = null;
@@ -2300,8 +2374,10 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       document.getElementById('d-scroll').scrollTop = 0;
 
       const priceBox = document.getElementById('d-price-box');
+      const footActions = document.getElementById('d-foot-actions');
       const ctaBtn = document.getElementById('d-cta');
       priceBox.style.display = 'block';
+      footActions.classList.remove('sheet__foot-actions--full');
       ctaBtn.classList.remove('sheet__cta--full');
       ctaBtn.textContent = isMaxEnv ? 'Смета в MAX' : 'Получить смету';
 
@@ -2727,16 +2803,19 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       });
 
       const priceBox = document.getElementById('d-price-box');
+      const footActions = document.getElementById('d-foot-actions');
       const ctaBtn = document.getElementById('d-cta');
       if (c.area) {
         const estKontur = Math.round(c.area * DATA.pricing.ratePerM2.standart);
         priceBox.style.display = 'block';
+        footActions.classList.remove('sheet__foot-actions--full');
         ctaBtn.classList.remove('sheet__cta--full');
         document.getElementById('d-foot-price').textContent = 'от ' + money(estKontur);
         document.getElementById('d-foot-lbl').textContent = 'Ориентир контура ' + c.area + ' м²';
-        ctaBtn.textContent = 'Смета такого дома';
+        ctaBtn.textContent = 'Смета дома';
       } else {
         priceBox.style.display = 'none';
+        footActions.classList.add('sheet__foot-actions--full');
         ctaBtn.classList.add('sheet__cta--full');
         ctaBtn.textContent = 'Посчитать такой же дом';
       }
