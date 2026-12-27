@@ -682,15 +682,23 @@ const caseMeta = (c) => {
    и в шапку страницы объекта. Пока в данных пусто — берём первый
    кадр съёмки, чтобы страница не пустовала. */
 const caseCover = (c) => (c.cover || (c.photos && c.photos[0]) || '');
+const caseNum = (c) => {
+  const m = String(c.slug || '').match(/(\d+)$/);
+  return m ? `Объект ${m[1]}` : '';
+};
 
 const caseTile = (c) => {
   const meta = caseMeta(c);
+  const num = caseNum(c);
   return `        <a class="tile" href="${caseUrl(c)}">
           <div class="tile__media"><img src="${caseCover(c) ? `/assets/img/photos/${caseCover(c)}` : `/assets/img/projects/${c.slug}.svg`}" alt="${esc(c.title)}${c.area ? `, ${c.area} м²` : ''}" loading="lazy" width="900" height="600"></div>
           <div class="tile__body">
             <h3>${esc(c.title)}</h3>
             ${meta.length ? `<p class="tile__meta">${meta.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}
-            ${c.place ? `<p class="tile__place">${esc(c.place)}</p>` : ''}
+            <div class="tile__foot">
+              ${c.place ? `<p class="tile__place">${esc(c.place)}</p>` : ''}
+              ${num ? `<span class="tile__num">${esc(num)}</span>` : ''}
+            </div>
           </div>
         </a>`;
 };
@@ -1579,7 +1587,7 @@ for (const c of cases) {
             <ol><li><a href="/">Главная</a></li><li><a href="/obekty.html">Построенные объекты</a></li><li>${esc(c.title)}</li></ol>
           </nav>
           <h1 class="obj-head__title">${esc(c.title)}</h1>
-          ${c.place ? `<p class="obj-head__place">${esc(c.place)}</p>` : ''}
+          ${(c.place || caseNum(c)) ? `<p class="obj-head__place">${[c.place, caseNum(c)].filter(Boolean).map(esc).join(' · ')}</p>` : ''}
           ${c.lead ? `<p class="obj-head__lead">${esc(c.lead)}</p>` : ''}
           ${facts.length ? `<ul class="obj-head__facts">${facts.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
           ${projects.some((x) => x.slug === (c.project || c.slug)) ? `<p class="obj-head__projlink"><a href="${projectUrl(c.project || c.slug)}">Планировка и смета этого дома →</a></p>` : ''}
@@ -1596,7 +1604,7 @@ for (const c of cases) {
                 <input type="tel" id="obj-phone" name="phone" required autocomplete="tel" placeholder="+7 (___) ___-__-__">
                 <span class="field__error" id="obj-phone-error">Введите номер полностью</span>
               </div>
-              <input type="hidden" name="project" value="Объект: ${esc(c.title)}">
+              <input type="hidden" name="project" value="${esc(caseNum(c) ? `${caseNum(c)}: ${c.title}` : `Объект: ${c.title}`)}">
               <div class="sr-only" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-label="Оставьте поле пустым"></div>
               <!-- согласие выражено надписью под кнопкой; признак всё равно
                    нужен: приём заявок без него отвечает отказом -->

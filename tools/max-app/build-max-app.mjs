@@ -75,14 +75,17 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     'obekt-7': 7,
     'obekt-10': 8,
     'obekt-9': 9,
-    'obekt-11': 10,
+    'obekt-6': 10,
+    'obekt-11': 11,
   };
 
   const normalizedCases = cases
-    .filter((c) => c.photos && c.photos.length && (c.place || c.photoStage === 'construction'))
+    .filter((c) => c.photos && c.photos.length)
     .slice()
     .sort((a, b) => (caseRank[a.slug] || 99) - (caseRank[b.slug] || 99))
     .map((c) => {
+      const numMatch = String(c.slug || '').match(/(\d+)$/);
+      const objNum = numMatch ? `Объект ${numMatch[1]}` : '';
       const rawPhotos = c.photos || [];
       const photos = rawPhotos.map((f) => photoPair(f));
       const coverFile = c.cover && rawPhotos.includes(c.cover) ? c.cover : rawPhotos[0];
@@ -145,10 +148,9 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
 
       return {
         slug: c.slug,
-        title: c.photoStage === 'construction' && c.title === 'Объект №11'
-          ? 'Строящийся дом: каркас и тёплый пол'
-          : c.title,
-        place: c.place || 'Тверская область · съёмка на этапе работ',
+        objNum,
+        title: c.title,
+        place: c.place || (c.photoStage === 'construction' ? 'Тверская область · этап стройки' : 'Тверская область'),
         area: c.area || null,
         size: c.size || '',
         term: c.term || '',
@@ -1821,7 +1823,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
         + '<span class="badge-photos tnum"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' + c.photos.length + '</span>'
         + '</div>'
         + '<div class="rail-card__body">'
-        + '<div class="rail-card__title" style="margin-bottom:3px;">' + escHtml(c.title) + '</div>'
+        + '<div class="rail-card__top"><div class="rail-card__title">' + escHtml(c.title) + '</div>' + (c.objNum ? '<span class="rail-card__code tnum">' + escHtml(c.objNum) + '</span>' : '') + '</div>'
         + '<div class="rail-card__meta" style="margin-bottom:8px;">' + escHtml(c.place) + '</div>'
         + '<div class="rail-card__foot">'
         + '<div class="rail-card__note" style="color:var(--ink-2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(zonesSummary) + '</div>'
@@ -2219,7 +2221,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
           + '<span class="badge-photos tnum"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' + c.photos.length + ' фото</span>'
           + '</div>'
           + '<div class="pcard__body">'
-          + '<div class="pcard__head"><h3>' + escHtml(c.title) + '</h3></div>'
+          + '<div class="pcard__head"><h3>' + escHtml(c.title) + '</h3>' + (c.objNum ? '<span class="pcard__meta-code tnum">' + escHtml(c.objNum) + '</span>' : '') + '</div>'
           + '<div class="muted" style="margin-top:3px;">' + escHtml(c.place) + '</div>'
           + (c.lead ? '<p class="case-lead">' + escHtml(c.lead) + '</p>' : '')
           + zoneChipsHtml
@@ -2709,7 +2711,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       reachGoal('maxapp_project_view', { object: c.slug });
       document.getElementById('d-title').textContent = c.title;
       document.getElementById('d-subtitle').textContent =
-        c.place + (c.term ? ' · сборка ' + c.term : '') + ' · ' + c.photos.length + ' фото';
+        (c.objNum ? c.objNum + ' · ' : '') + c.place + (c.term ? ' · сборка ' + c.term : '') + ' · ' + c.photos.length + ' фото';
       document.getElementById('d-scroll').scrollTop = 0;
 
       // Размечаем каждый кадр названием его зоны из c.groups
