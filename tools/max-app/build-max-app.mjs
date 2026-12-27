@@ -1201,7 +1201,18 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       font-size: 13px; color: var(--ink-2); line-height: 1.4; margin-bottom: 14px;
     }
     .field { display: grid; gap: 6px; margin-bottom: 12px; }
+    .field__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .field label { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+    .phone-max-btn {
+      min-height: 30px; padding: 4px 10px; border-radius: var(--r-pill);
+      border: 1px solid rgba(25, 59, 41, 0.22); background: var(--brand-soft);
+      color: var(--brand); font-size: 12px; font-weight: 700; cursor: pointer;
+      display: none; align-items: center; gap: 5px;
+      transition: transform 140ms var(--ease), background 140ms var(--ease);
+    }
+    .phone-max-btn.is-visible { display: inline-flex; }
+    .phone-max-btn:active { transform: scale(0.96); background: #D7E3DA; }
+    .phone-max-btn svg { width: 13px; height: 13px; fill: currentColor; flex-shrink: 0; }
     .field input {
       width: 100%; min-height: 48px; padding: 10px 14px;
       border-radius: var(--r-ctrl); border: 1px solid var(--line-strong);
@@ -1516,7 +1527,13 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
               <input type="text" id="l-name" name="name" required autocomplete="given-name" placeholder="Александр">
             </div>
             <div class="field">
-              <label for="l-phone">Телефон</label>
+              <div class="field__top">
+                <label for="l-phone">Телефон</label>
+                <button type="button" class="phone-max-btn" id="l-phone-max">
+                  <svg viewBox="0 0 25 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.3405 23.9342C9.97568 23.9342 8.87728 23.5899 6.97252 22.2125C5.76041 23.762 1.94518 24.9672 1.77774 22.9012C1.77774 21.3535 1.42788 20.0492 1.04269 18.6132C0.570922 16.8544 0.0461426 14.898 0.0461426 12.0546C0.0461426 5.27426 5.6424 0.175079 12.2777 0.175079C18.913 0.175079 24.1153 5.52322 24.1153 12.1205C24.1153 18.7178 18.7474 23.9342 12.3405 23.9342ZM12.4368 6.03673C9.20791 5.86848 6.68817 8.0948 6.13253 11.5794C5.6724 14.465 6.48821 17.9812 7.18602 18.1582C7.51488 18.2416 8.35763 17.564 8.87711 17.0475C9.73154 17.5981 10.712 18.0245 11.8019 18.0813C15.1168 18.254 18.0544 15.6761 18.228 12.382C18.4016 9.08792 15.7517 6.20946 12.4368 6.03673Z"/></svg>
+                  <span>Вставить из MAX</span>
+                </button>
+              </div>
               <input type="tel" id="l-phone" name="phone" required autocomplete="tel" inputmode="tel" placeholder="+7 (900) 000-00-00">
             </div>
             <label class="consent">
@@ -2839,7 +2856,110 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       openLead(activeDetailPayload.project, activeDetailPayload.summary, activeDetailPayload.kind);
     });
 
-    /* ---------- Шторка заявки (152-ФЗ) ---------- */
+    /* ---------- Шторка заявки (152-ФЗ + автоподстановка телефона из MAX) ---------- */
+    const phoneInput = document.getElementById('l-phone');
+    const phoneMaxBtn = document.getElementById('l-phone-max');
+    const canAskMaxContact = Boolean(isMaxEnv && WA && typeof WA.requestContact === 'function');
+    let contactAutoAsked = false;
+    let contactRequestInFlight = false;
+
+    function formatRuPhone(raw) {
+      let d = String(raw || '').replace(/\\D+/g, '');
+      if (!d) return '';
+      if (d.length === 10 && d[0] === '9') d = '7' + d;
+      if (d[0] === '8') d = '7' + d.slice(1);
+      if (d[0] !== '7') d = '7' + d;
+      d = d.slice(0, 11);
+      let out = '+7';
+      if (d.length > 1) out += ' (' + d.slice(1, 4);
+      if (d.length >= 4) out += ') ' + d.slice(4, 7);
+      if (d.length >= 7) out += '-' + d.slice(7, 9);
+      if (d.length >= 9) out += '-' + d.slice(9, 11);
+      return out;
+    }
+
+    function extractPhoneFromPayload(res) {
+      if (!res) return '';
+      if (typeof res === 'string') {
+        const tel = res.match(/TEL[^:]*:([+\\d\\s()-]{10,20})/i);
+        return tel ? tel[1] : res;
+      }
+      if (typeof res === 'object') {
+        const direct = res.phone || res.phoneNumber || res.phone_number
+          || (res.contact && (res.contact.phone || res.contact.phone_number))
+          || (res.data && (res.data.phone || res.data.phone_number))
+          || (res.result && (res.result.phone || res.result.phone_number));
+        if (direct) return String(direct);
+        const vcf = res.vcfInfo || res.vcf_info || res.vcard
+          || (res.contact && (res.contact.vcfInfo || res.contact.vcf_info));
+        if (vcf) return extractPhoneFromPayload(String(vcf));
+      }
+      return '';
+    }
+
+    function saveRememberedPhone(formatted) {
+      if (!formatted || formatted.replace(/\\D+/g, '').length < 11) return;
+      try { localStorage.setItem('kk_max_phone', formatted); } catch (_) {}
+      try {
+        if (isMaxEnv && WA && WA.DeviceStorage && typeof WA.DeviceStorage.saveKey === 'function') {
+          safePromise(WA.DeviceStorage.saveKey({ key: 'kk_max_phone', value: formatted }));
+        }
+      } catch (_) {}
+    }
+
+    function syncPhoneMaxBtn() {
+      const hasFullPhone = phoneInput.value.replace(/\\D+/g, '').length >= 11;
+      phoneMaxBtn.classList.toggle('is-visible', canAskMaxContact && !hasFullPhone);
+    }
+
+    // Восстанавливаем ранее подтверждённый телефон из localStorage / MAX DeviceStorage
+    try {
+      const savedPhone = localStorage.getItem('kk_max_phone');
+      if (savedPhone) phoneInput.value = formatRuPhone(savedPhone);
+      const savedName = localStorage.getItem('kk_max_name');
+      if (savedName && !document.getElementById('l-name').value) {
+        document.getElementById('l-name').value = savedName;
+      }
+    } catch (_) {}
+    try {
+      if (isMaxEnv && WA && WA.DeviceStorage && typeof WA.DeviceStorage.getKey === 'function' && !phoneInput.value) {
+        Promise.resolve(WA.DeviceStorage.getKey({ key: 'kk_max_phone' }))
+          .then((r) => {
+            const val = (r && (r.value || (r.data && r.data.value))) || '';
+            if (val && !phoneInput.value) {
+              phoneInput.value = formatRuPhone(val);
+              syncPhoneMaxBtn();
+            }
+          })
+          .catch(() => {});
+      }
+    } catch (_) {}
+
+    async function requestMaxPhone(isManual) {
+      if (!canAskMaxContact || contactRequestInFlight) return;
+      contactRequestInFlight = true;
+      const lblEl = phoneMaxBtn.querySelector('span');
+      if (isManual && lblEl) lblEl.textContent = 'Запрашиваем…';
+      try {
+        const res = await WA.requestContact();
+        const raw = extractPhoneFromPayload(res);
+        const formatted = formatRuPhone(raw);
+        if (formatted && formatted.replace(/\\D+/g, '').length >= 10) {
+          phoneInput.value = formatted;
+          saveRememberedPhone(formatted);
+          document.getElementById('l-err').style.display = 'none';
+          haptic('light');
+        }
+      } catch (_) {
+        // Пользователь закрыл нативное окно подтверждения — оставляем ручной ввод и кнопку «Вставить из MAX»
+      } finally {
+        contactRequestInFlight = false;
+        if (lblEl) lblEl.textContent = 'Вставить из MAX';
+        syncPhoneMaxBtn();
+      }
+    }
+    phoneMaxBtn.addEventListener('click', () => requestMaxPhone(true));
+
     let leadContext = { project: '', summary: '', kind: 'calc' };
     function openLead(project, summary, kind = 'calc') {
       leadContext = { project, summary, kind };
@@ -2857,8 +2977,15 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       document.getElementById('l-form-wrap').style.display = 'block';
       document.getElementById('l-ok-wrap').style.display = 'none';
       document.getElementById('l-err').style.display = 'none';
+      syncPhoneMaxBtn();
       document.getElementById('lead-bg').classList.add('is-open');
       syncChrome();
+
+      // Если телефон ещё пустой и мы внутри MAX — сразу вызываем нативное подтверждение номера MAX в 1 клик
+      if (canAskMaxContact && !contactAutoAsked && phoneInput.value.replace(/\\D+/g, '').length < 11) {
+        contactAutoAsked = true;
+        setTimeout(() => requestMaxPhone(false), 180);
+      }
     }
     function closeLead() { document.getElementById('lead-bg').classList.remove('is-open'); syncChrome(); }
     document.getElementById('l-close').addEventListener('click', closeLead);
@@ -2866,19 +2993,9 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     document.getElementById('lead-bg').addEventListener('click', (e) => { if (e.target.id === 'lead-bg') closeLead(); });
 
     // Мягкая маска телефона без поломки вставки
-    const phoneInput = document.getElementById('l-phone');
     phoneInput.addEventListener('input', () => {
-      let d = phoneInput.value.replace(/\\D+/g, '');
-      if (!d) { phoneInput.value = ''; return; }
-      if (d[0] === '8') d = '7' + d.slice(1);
-      if (d[0] !== '7') d = '7' + d;
-      d = d.slice(0, 11);
-      let out = '+7';
-      if (d.length > 1) out += ' (' + d.slice(1, 4);
-      if (d.length >= 4) out += ') ' + d.slice(4, 7);
-      if (d.length >= 7) out += '-' + d.slice(7, 9);
-      if (d.length >= 9) out += '-' + d.slice(9, 11);
-      phoneInput.value = out;
+      phoneInput.value = formatRuPhone(phoneInput.value);
+      syncPhoneMaxBtn();
     });
 
     document.getElementById('l-form').addEventListener('submit', async (e) => {
@@ -2892,6 +3009,8 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       if (name.length < 2) { errEl.textContent = 'Напишите, как к вам обращаться'; errEl.style.display = 'block'; return; }
       if (digits.length < 11) { errEl.textContent = 'Проверьте номер телефона (нужно 11 цифр)'; errEl.style.display = 'block'; return; }
       if (!consent) { errEl.textContent = 'Отметьте согласие на обработку данных'; errEl.style.display = 'block'; return; }
+      saveRememberedPhone(phone);
+      try { localStorage.setItem('kk_max_name', name); } catch (_) {}
 
       const btn = document.getElementById('l-submit');
       const prevTxt = btn.textContent;
