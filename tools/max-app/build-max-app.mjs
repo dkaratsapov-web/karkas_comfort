@@ -1,15 +1,23 @@
 /* Генератор MAX Mini App (/max-app/) и смарт-моста (/go-max/) для Яндекс Директа.
  *
- * Версия 2.0: нативный светлый архитектурный интерфейс (эволюция «Чертёж» без AI-слопа),
- * Full-Bleed фото реального построенного дома на 1-м экране, липкая плавающая панель цены
- * в калькуляторе, 1-строчные фильтры, свайп-галерея со счётчиком и вкладкой «Планировка»,
- * рабочие табы комплектаций проектов и плавающий стеклянный таббар.
+ * Версия 2.5 («Архитектурное досье»):
+ * - Интерактивные карточки проектов в каталоге: встроенная свайп-галерея «Фасады + Планировка»
+ *   с переключателем «Фото | План» прямо в ленте, штамп 4 ключевых параметров (кухня-гостиная,
+ *   спальни/санузлы, терраса, срок), архитектурные бейджи, расчёт 1-го этапа и ставки за м².
+ * - Полное досье проекта в шторке: 3 режима медиа («Виды», «Планировка», «Чертежи и разрез» с
+ *   подписями листов и полноэкранным зумом), карточки комплектаций, ТЭП + шифр проекта,
+ *   визуальная экспликация всех комнат со шкалами м², табы «Что входит / Конструктив и пирог»,
+ *   поэтапная разбивка оплаты в рублях, перекрёстная ссылка на живой построенный дом и
+ *   перенос параметров проекта в калькулятор в 1 тап.
+ * - Интерактивные карточки построенных объектов: свайп-превью по разным зонам дома (фасад,
+ *   гостиная, санузел, котельная), фильтр объектов, навигация по зонам съёмки (c.groups) с
+ *   мгновенным переходом к нужной комнате и привязка к типовому проекту.
  *
  * Сохраняет всю логику MAX Bridge (WebApp.ready, BackButton, HapticFeedback, initData),
  * сквозную аналитику Яндекс Метрики (113852042: startapp -> yclid/ym_uid/UTM) и 152-ФЗ.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 
 export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoint = '/api/lead.php' }) {
   const metrikaId = String(site.metrika || '113852042');
@@ -17,59 +25,261 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
   const maxBot = String(site.maxBot || '').replace(/^@/, '').trim();
   const maxFallback = String(site.max || '');
 
+  // Подготовка чистых рендеров (включая -800.jpg и рендеры пакетов k.viz) без водяных знаков
+  const cleanOut = `${outDir}/assets/img/clean`;
+  mkdirSync(cleanOut, { recursive: true });
+
+  function smallName(file) {
+    if (!file) return '';
+    const alt = file.replace(/\.(jpe?g|png|webp)$/i, '-800.$1');
+    return existsSync(`assets/img/photos/${alt}`) ? alt : file;
+  }
+
+  function ensureClean(file) {
+    if (!file) return { sm: '', full: '' };
+    const sm = smallName(file);
+    for (const fn of new Set([file, sm])) {
+      const src = `assets/img/photos/${fn}`;
+      const dst = `${cleanOut}/${fn}`;
+      if (existsSync(src) && !existsSync(dst)) cpSync(src, dst);
+    }
+    return {
+      sm: `/assets/img/clean/${sm}`,
+      full: `/assets/img/clean/${file}`,
+    };
+  }
+
+  function photoPair(file) {
+    if (!file) return { sm: '', full: '' };
+    const sm = smallName(file);
+    return {
+      sm: `/assets/img/photos/${sm}`,
+      full: `/assets/img/photos/${file}`,
+    };
+  }
+
+  function parseArea(str) {
+    const n = parseFloat(String(str || '0').replace(',', '.'));
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  // Приоритетный порядок построенных объектов: флагманы с полным интерьером и ТЭП сверху
+  const caseRank = {
+    'obekt-4': 1,
+    'obekt-5': 2,
+    'obekt-1': 3,
+    'obekt-3': 4,
+    'obekt-2': 5,
+    'obekt-8': 6,
+    'obekt-7': 7,
+    'obekt-10': 8,
+    'obekt-9': 9,
+    'obekt-11': 10,
+  };
+
   const normalizedCases = cases
-    .filter((c) => c.photos && c.photos.length && c.place)
-    .slice(0, 8)
-    .map((c) => ({
-      slug: c.slug,
-      title: c.title,
-      place: c.place || '',
-      area: c.area || null,
-      term: c.term || '',
-      tier: c.tier || '',
-      lead: c.lead || '',
-      seen: (c.seen || []).slice(0, 5),
-      photos: c.photos.slice(0, 6).map((f) => `/assets/img/photos/${f}`),
-    }));
+    .filter((c) => c.photos && c.photos.length && (c.place || c.photoStage === 'construction'))
+    .slice()
+    .sort((a, b) => (caseRank[a.slug] || 99) - (caseRank[b.slug] || 99))
+    .map((c) => {
+      const rawPhotos = c.photos || [];
+      const photos = rawPhotos.map((f) => photoPair(f));
+      const coverFile = c.cover && rawPhotos.includes(c.cover) ? c.cover : rawPhotos[0];
+      const coverIndex = Math.max(0, rawPhotos.indexOf(coverFile));
 
-  const normalizedProjects = projects.map((p) => ({
-    code: p.code,
-    slug: p.slug,
-    name: p.name,
-    area: p.area,
-    size: p.size,
-    floors: p.floors,
-    bedrooms: p.bedrooms || 0,
-    terrace: Boolean(p.terrace),
-    term: p.term || '',
-    price: p.price || null,
-    priceFrom: p.priceFrom || null,
-    priceNote: p.priceNote || '',
-    prices: p.prices || null,
-    packages: (p.packages || []).map((k) => ({
-      name: k.name,
-      size: k.size || p.size,
-      price: k.price,
-      note: k.note || '',
-      includes: (k.includes || []).slice(0, 6),
-      viz: (k.viz || []).slice(0, 4).map((f) => `/assets/img/clean/${f}`),
-      plan: k.plan ? `/assets/img/photos/${k.plan}` : '',
-    })),
-    note: p.note || '',
-    points: p.points || [],
-    viz: (p.viz || []).slice(0, 4).map((f) => `/assets/img/clean/${f}`),
-    plan: p.plan ? `/assets/img/photos/${p.plan}` : '',
-  }));
+      // Разметка фото по реальным зонам из c.groups
+      const groups = [];
+      let cursor = 0;
+      for (const g of c.groups || []) {
+        const cnt = Math.max(0, Math.min(Number(g.count) || 0, photos.length - cursor));
+        if (cnt > 0) {
+          groups.push({ title: g.title, count: cnt, start: cursor, end: cursor + cnt - 1 });
+          cursor += cnt;
+        }
+      }
+      if (!groups.length && photos.length) {
+        groups.push({
+          title: c.photoStage === 'construction' ? 'Стройка' : 'Снаружи',
+          count: photos.length,
+          start: 0,
+          end: photos.length - 1,
+        });
+      }
 
-  // Выбираем реальное фото построенного дома для Hero (приоритет: Олбово 140 м² или Гришкино 117 м²)
+      // Собираем до 4 разнообразных превью-кадров для карточки списка (обложка + по 1 кадру из разных зон)
+      const previewSlides = [];
+      const usedIdx = new Set();
+      const firstGroup = groups.find((g) => coverIndex >= g.start && coverIndex <= g.end) || groups[0];
+      if (photos[coverIndex]) {
+        previewSlides.push({
+          src: photos[coverIndex].sm,
+          label: firstGroup ? firstGroup.title : 'Фасад',
+          jump: coverIndex,
+        });
+        usedIdx.add(coverIndex);
+      }
+      for (const g of groups) {
+        if (previewSlides.length >= 4) break;
+        if (!usedIdx.has(g.start) && photos[g.start]) {
+          // Если это первая зона, где уже взята обложка, пропускаем её, чтобы показать интерьер/узлы
+          if (firstGroup && g.start === firstGroup.start && groups.length > 1) continue;
+          previewSlides.push({ src: photos[g.start].sm, label: g.title, jump: g.start });
+          usedIdx.add(g.start);
+        }
+      }
+      for (let i = 0; i < photos.length && previewSlides.length < Math.min(4, photos.length); i++) {
+        if (!usedIdx.has(i)) {
+          const grp = groups.find((g) => i >= g.start && i <= g.end) || groups[0];
+          previewSlides.push({ src: photos[i].sm, label: grp ? grp.title : 'Фото', jump: i });
+          usedIdx.add(i);
+        }
+      }
+
+      const hasInterior = groups.some((g) => /гостин|кухн|комнат|сануз|котельн|коридор|тёплый пол/i.test(g.title));
+      const hasTerrace = Boolean(
+        /террас/i.test(c.title || '') ||
+        /террас/i.test(c.lead || '') ||
+        groups.some((g) => /террас/i.test(g.title))
+      );
+
+      return {
+        slug: c.slug,
+        title: c.photoStage === 'construction' && c.title === 'Объект №11'
+          ? 'Строящийся дом: каркас и тёплый пол'
+          : c.title,
+        place: c.place || 'Тверская область · съёмка на этапе работ',
+        area: c.area || null,
+        size: c.size || '',
+        term: c.term || '',
+        tier: c.tier || '',
+        photoStage: c.photoStage || 'done',
+        project: c.project || '',
+        lead: c.lead || '',
+        seen: c.seen || [],
+        cover: photoPair(coverFile).sm,
+        coverIndex,
+        hasInterior,
+        hasTerrace,
+        groups,
+        previewSlides,
+        photos,
+      };
+    });
+
+  const normalizedProjects = projects.map((p) => {
+    const rooms = (p.rooms || []).map((r) => {
+      const num = parseArea(r.area);
+      let kind = 'aux';
+      if (/террас|крыльц/i.test(r.name)) kind = 'outdoor';
+      else if (/кухн|гостин|спальн|кабинет|детск/i.test(r.name)) kind = 'living';
+      return { name: r.name, area: String(r.area), num, kind };
+    });
+
+    const kitchenRoom = rooms.find((r) => /кухн|гостин/i.test(r.name));
+    const terraceRoom = rooms.find((r) => /террас/i.test(r.name));
+    const porchRoom = rooms.find((r) => /крыльц/i.test(r.name));
+    const bathsCount = Math.max(1, rooms.filter((r) => /сан\.?\s*узел|санузел/i.test(r.name)).length);
+    const hasWardrobe = rooms.some((r) => /гардероб/i.test(r.name)) || (p.points || []).some((s) => /гардероб/i.test(s));
+    const hasBoiler = rooms.some((r) => /котельн|тех\.\s*помещ/i.test(r.name)) || (p.points || []).some((s) => /котельн/i.test(s));
+    const hasSecondLight =
+      rooms.some((r) => /второй свет/i.test(r.name)) ||
+      (p.points || []).some((s) => /второй свет|двойным светом/i.test(s)) ||
+      /вторым светом|двойным светом/i.test(p.note || '');
+    const isBarn = /барн/i.test(p.note || '') || (p.points || []).some((s) => /барн/i.test(s));
+
+    // Честный бейдж архитектурной особенности проекта
+    let featureTag = '';
+    if (hasSecondLight) featureTag = 'Второй свет';
+    else if (isBarn) featureTag = 'Барнхаус';
+    else if ((p.packages || []).length > 1) featureTag = `${p.packages.length} варианта`;
+    else if (p.bedrooms >= 4) featureTag = '4 спальни';
+    else if (terraceRoom) featureTag = `Терраса ${terraceRoom.area} м²`;
+
+    // Подпись уличной зоны для штампа карточки
+    let outdoorVal = 'Крыльцо';
+    if (terraceRoom) outdoorVal = `${terraceRoom.area} м²`;
+    else if ((p.packages || []).some((k) => /террас/i.test(k.name) || /террас/i.test(k.note || ''))) outdoorVal = 'до 15,7 м²';
+    else if (porchRoom) outdoorVal = `крыльцо ${porchRoom.area} м²`;
+
+    // Короткие фактологические чипы преимуществ
+    const chips = [];
+    if (hasSecondLight) chips.push('Второй свет');
+    if (bathsCount >= 2) chips.push(`${bathsCount} санузла`);
+    if (hasWardrobe) chips.push('Гардеробная');
+    if (hasBoiler) chips.push('Котельная');
+    if ((p.layers || []).some((l) => (l.items || []).some((it) => /стяжка\s*—?\s*70/i.test(it)))) chips.push('Стяжка 70 мм');
+    if ((p.packages || []).length > 1) chips.push(`${p.packages.length} комплектации`);
+
+    const builtCase = normalizedCases.find((c) => c.project === p.slug) || null;
+
+    const baseDrawings = [
+      ...(p.drawings || []).map((d) => ({ ...photoPair(d.file), title: d.title || 'Чертёж' })),
+      ...(p.section ? [{ ...photoPair(p.section.file), title: p.section.title || 'Разрез' }] : []),
+    ];
+
+      const effFloors = (p.points || []).some((s) => /полтора этажа/i.test(s)) ? 1.5 : p.floors;
+      return {
+      code: p.code,
+      slug: p.slug,
+      name: p.name,
+      area: p.area,
+      size: p.size,
+      floors: effFloors,
+      bedrooms: p.bedrooms || 0,
+      bathsCount,
+      terrace: Boolean(p.terrace),
+      term: p.term || '',
+      price: p.price || null,
+      priceFrom: p.priceFrom || null,
+      priceNote: p.priceNote || '',
+      prices: p.prices || null,
+      featureTag,
+      kitchenArea: kitchenRoom ? `${kitchenRoom.area} м²` : '—',
+      outdoorLbl: terraceRoom || (p.packages || []).some((k) => /террас/i.test(k.name)) ? 'Терраса' : 'Вход',
+      outdoorVal,
+      chips: chips.slice(0, 4),
+      builtCaseSlug: builtCase ? builtCase.slug : '',
+      builtCasePhotos: builtCase ? builtCase.photos.length : 0,
+      builtCaseTitle: builtCase ? builtCase.title : '',
+      docs: p.docs || '',
+      tep: p.tep || [],
+      roomsTotal: p.roomsTotal ? String(p.roomsTotal) : '',
+      rooms,
+      structure: p.structure || [],
+      layers: p.layers || [],
+      packages: (p.packages || []).map((k) => ({
+        name: k.name,
+        size: k.size || p.size,
+        price: k.price,
+        note: k.note || '',
+        includes: k.includes || [],
+        viz: (k.viz || []).slice(0, 4).map((f) => ensureClean(f)),
+        plan: k.plan ? photoPair(k.plan) : null,
+        drawings: (k.drawings || []).map((d) => ({ ...photoPair(d.file), title: d.title || 'Фасад' })),
+      })),
+      note: p.note || '',
+      points: p.points || [],
+      viz: (p.viz || []).slice(0, 4).map((f) => ensureClean(f)),
+      plan: p.plan ? photoPair(p.plan) : null,
+      drawings: baseDrawings,
+    };
+  });
+
+  // Реальное фото построенного дома для Hero без водяного знака (Олбово 140 м² или Гришкино 117 м²)
+  const rawHeroCase =
+    cases.find((c) => c.slug === 'obekt-4') ||
+    cases.find((c) => c.slug === 'obekt-5') ||
+    cases[0] ||
+    null;
+  const heroClean = rawHeroCase && rawHeroCase.photos && rawHeroCase.photos[0]
+    ? ensureClean(rawHeroCase.cover || rawHeroCase.photos[0]).full
+    : (normalizedProjects[0] && normalizedProjects[0].viz[0] && normalizedProjects[0].viz[0].full) || '/assets/img/clean/olbovo-viz-01.jpg';
+
   const heroCase =
     normalizedCases.find((c) => c.slug === 'obekt-4') ||
     normalizedCases.find((c) => c.slug === 'obekt-5') ||
     normalizedCases[0] ||
     null;
-  const heroPhoto = heroCase
-    ? heroCase.photos[0]
-    : (normalizedProjects[0] && normalizedProjects[0].viz[0]) || '/assets/img/clean/olbovo-viz-01.jpg';
   const heroBadge = heroCase
     ? `${heroCase.title}${heroCase.area && !heroCase.title.includes(String(heroCase.area)) ? ` · ${heroCase.area} м²` : ''}`
     : 'Реальные объекты в Твери';
@@ -97,7 +307,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
   </script>` : '';
 
   /* ============================================================
-     1. MAX MINI APP 2.0 (/max-app/index.html)
+     1. MAX MINI APP 2.5 (/max-app/index.html)
      ============================================================ */
   const appHtml = `<!doctype html>
 <html lang="ru">
@@ -119,21 +329,23 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       --bg:           #F5F6F2;
       --surface:      #FFFFFF;
       --surface-2:    #ECEFE9;
+      --paper:        #FAFBF8;
       --ink:          #141815;
-      --ink-2:        #3F4640;
-      --muted:        #5C645D;
+      --ink-2:        #3A413B;
+      --muted:        #576058;
       --brand:        #193B29;
       --brand-press:  #122C1E;
-      --brand-soft:   #E5ECE7;
-      --accent:       #8F601C;
+      --brand-soft:   #E4ECE6;
+      --accent:       #8A5A17;
+      --accent-soft:  #F5EFE4;
       --danger:       #A62B20;
       --line:         rgba(20, 24, 21, 0.08);
       --line-strong:  rgba(20, 24, 21, 0.16);
-      --glass:        rgba(255, 255, 255, 0.88);
+      --glass:        rgba(255, 255, 255, 0.89);
       --scrim:        linear-gradient(180deg, rgba(20,24,21,0.18) 0%, rgba(20,24,21,0.03) 36%, rgba(20,24,21,0.68) 72%, rgba(20,24,21,0.90) 100%);
-      --sh-card:      0 1px 2px rgba(20,24,21,0.04), 0 10px 24px -18px rgba(20,24,21,0.22);
+      --sh-card:      0 1px 2px rgba(20,24,21,0.04), 0 12px 28px -18px rgba(20,24,21,0.22);
       --sh-float:     0 10px 30px -8px rgba(20,24,21,0.18), 0 1px 3px rgba(20,24,21,0.08);
-      --r-card:       18px;
+      --r-card:       20px;
       --r-ctrl:       12px;
       --r-pill:       999px;
       --r-sheet:      24px;
@@ -200,7 +412,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     /* Главный контейнер */
     .app {
       max-width: 560px; margin: 0 auto;
-      padding: 12px 14px calc(94px + var(--safe-b));
+      padding: 12px 14px calc(96px + var(--safe-b));
     }
     .screen { display: none; }
     .screen.is-active { display: block; animation: screenIn 240ms var(--ease) both; }
@@ -215,9 +427,9 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
 
     h1 { font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
     h2 { font-size: 18.5px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; margin: 0; }
-    h3 { font-size: 17px; font-weight: 700; line-height: 1.22; letter-spacing: -0.01em; margin: 0; }
+    h3 { font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; margin: 0; }
     p { margin: 0; }
-    .screen-sub { font-size: 13.5px; color: var(--muted); margin: 4px 0 14px; }
+    .screen-sub { font-size: 13.5px; color: var(--muted); margin: 4px 0 12px; }
     .muted { color: var(--muted); font-size: 13px; }
 
     /* Базовые карточки */
@@ -241,12 +453,17 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .btn--white:active { background: #EEF1EC; }
     .btn--soft { background: var(--surface-2); color: var(--ink); font-weight: 600; }
     .btn--soft:active { background: #E1E5DD; }
+    .btn--outline {
+      background: var(--surface); color: var(--ink); font-weight: 600;
+      border: 1px solid var(--line-strong);
+    }
+    .btn--outline:active { background: var(--surface-2); }
     .btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; flex-shrink: 0; }
 
     /* ===== ЭКРАН 1: ГЛАВНАЯ ===== */
     .hero {
       position: relative; border-radius: 20px; overflow: hidden;
-      height: clamp(370px, 53dvh, 450px);
+      height: clamp(366px, 52dvh, 444px);
       background: #222924; box-shadow: var(--sh-card); margin-bottom: 12px;
     }
     .hero__img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; }
@@ -254,7 +471,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .hero__badge {
       position: absolute; top: 14px; left: 14px; z-index: 2;
       min-height: 34px; padding: 6px 12px; border-radius: var(--r-pill); border: 0;
-      background: rgba(20, 24, 21, 0.56); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      background: rgba(20, 24, 21, 0.58); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       color: #FFFFFF; font-size: 12px; font-weight: 500; cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px;
     }
@@ -280,46 +497,68 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       display: inline-flex; align-items: center; gap: 4px;
     }
 
-    /* Горизонтальная лента */
+    /* Горизонтальные витрины на Главной */
     .hscroll {
       display: flex; gap: 12px; overflow-x: auto;
-      margin: 0 -14px 22px; padding: 2px 14px 6px;
+      margin: 0 -14px 22px; padding: 2px 14px 8px;
       scroll-snap-type: x mandatory; scroll-padding-left: 14px;
       scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
     .hscroll::-webkit-scrollbar { display: none; }
     .rail-card {
-      flex: 0 0 256px; scroll-snap-align: start;
-      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+      flex: 0 0 266px; scroll-snap-align: start;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
       overflow: hidden; box-shadow: var(--sh-card); cursor: pointer;
+      display: flex; flex-direction: column;
       transition: transform 160ms var(--ease);
     }
     .rail-card:active { transform: scale(0.985); }
     .rail-card__media { position: relative; aspect-ratio: 16 / 10; background: var(--surface-2); overflow: hidden; }
     .rail-card__media img { width: 100%; height: 100%; object-fit: cover; }
-    .rail-card__body { padding: 12px 14px 14px; }
-    .rail-card__title { font-size: 15.5px; font-weight: 700; color: var(--ink); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rail-card__meta { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rail-card__price { font-size: 16px; font-weight: 800; color: var(--brand); line-height: 1.15; }
-    .rail-card__note { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-
-    .badge-area {
-      position: absolute; top: 10px; left: 10px;
-      padding: 4px 10px; border-radius: var(--r-pill);
-      background: rgba(20, 24, 21, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      color: #FFFFFF; font-size: 12px; font-weight: 700;
+    .rail-card__body { padding: 12px 14px 14px; display: flex; flex-direction: column; flex: 1; }
+    .rail-card__top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+    .rail-card__title { font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rail-card__code { font-size: 11.5px; color: var(--muted); flex-shrink: 0; }
+    .rail-card__meta { font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rail-card__foot {
+      margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line);
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
     }
-    .badge-pack {
-      position: absolute; top: 10px; right: 10px;
+    .rail-card__price { font-size: 16.5px; font-weight: 800; color: var(--brand); line-height: 1.12; }
+    .rail-card__note { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .rail-card__arr {
+      width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .rail-card__arr svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; }
+
+    /* Бейджи на карточках */
+    .badge-area {
+      position: absolute; top: 10px; left: 10px; z-index: 2;
       padding: 4px 10px; border-radius: var(--r-pill);
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--ink); font-size: 11.5px; font-weight: 600;
+      background: rgba(20, 24, 21, 0.74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      color: #FFFFFF; font-size: 12px; font-weight: 700; pointer-events: none;
+    }
+    .badge-feat {
+      position: absolute; top: 10px; right: 10px; z-index: 2;
+      padding: 4px 10px; border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.93); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      color: var(--ink); font-size: 11.5px; font-weight: 700; pointer-events: none;
+      box-shadow: 0 2px 8px rgba(20, 24, 21, 0.12);
+    }
+    .badge-feat--live {
+      background: rgba(25, 59, 41, 0.92); color: #FFFFFF;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .badge-feat--live::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%; background: #8CE0A9;
     }
     .badge-photos {
-      position: absolute; right: 10px; bottom: 10px;
+      position: absolute; right: 10px; bottom: 10px; z-index: 2;
       padding: 4px 9px; border-radius: var(--r-pill);
-      background: rgba(20, 24, 21, 0.72); color: #FFFFFF;
+      background: rgba(20, 24, 21, 0.74); backdrop-filter: blur(6px); color: #FFFFFF;
       font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+      pointer-events: none;
     }
     .badge-photos svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; }
 
@@ -336,7 +575,6 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .step-idx { font-size: 12.5px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
     .area-big { font-size: 26px; font-weight: 800; color: var(--brand); letter-spacing: -0.02em; line-height: 1.05; }
 
-    /* Кастомный ползунок */
     .slider-box { padding: 4px 0 2px; }
     input[type=range].kk-range {
       -webkit-appearance: none; appearance: none; width: 100%; height: 40px;
@@ -375,7 +613,6 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
 
     .divider { height: 1px; background: var(--line); margin: 14px 0; }
 
-    /* iOS-сегмент */
     .seg {
       display: grid; gap: 4px; padding: 4px;
       background: var(--surface-2); border-radius: 12px;
@@ -394,7 +631,6 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       box-shadow: 0 1px 3px rgba(20, 24, 21, 0.10);
     }
 
-    /* Радио-карточки комплектаций */
     .tier-list { display: grid; gap: 8px; }
     .tier-btn {
       width: 100%; min-height: 60px; padding: 12px 14px;
@@ -417,7 +653,6 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #FFFFFF;
     }
 
-    /* Плитки опций 2x2 */
     .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
     .opt-tile {
       position: relative; min-height: 66px; padding: 11px 32px 11px 12px;
@@ -437,7 +672,6 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .opt-tile.is-on .opt-tile__chk { border-color: var(--brand); background: var(--brand); }
     .opt-tile.is-on .opt-tile__chk svg { opacity: 1; }
 
-    /* Светлый аккордеон этапов */
     .stages-toggle {
       width: 100%; min-height: 44px; border: 0; background: none; padding: 0;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -453,12 +687,14 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .stages-card.is-open .stages-chev { transform: rotate(180deg); }
     .stages-body { display: none; padding-top: 14px; }
     .stages-card.is-open .stages-body { display: block; }
-    .stages-bar { display: flex; gap: 2px; height: 6px; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+    .stages-bar { display: flex; gap: 3px; height: 7px; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
     .stage-row {
       display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-      padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px;
+      padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px;
     }
     .stage-row:first-of-type { border-top: 0; padding-top: 0; }
+    .stage-row__l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .stage-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .stage-row__r { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
     .stage-row__pct { font-size: 12px; color: var(--muted); }
     .stage-row__val { font-weight: 700; color: var(--ink); }
@@ -498,63 +734,162 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     }
     .calc-dock__cta:active { transform: scale(0.97); background: var(--brand-press); }
 
-    /* ===== ЭКРАН 3 и 4: ПРОЕКТЫ И ПОСТРОЕНО ===== */
+    /* ===== ЭКРАН 3 и 4: ИНТЕРАКТИВНЫЕ КАРТОЧКИ ПРОЕКТОВ И ОБЪЕКТОВ ===== */
     .filter-strip {
       display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto;
-      margin: 12px -14px 14px; padding: 2px 14px;
+      margin: 10px -14px 14px; padding: 2px 14px;
       scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
     .filter-strip::-webkit-scrollbar { display: none; }
     .pill {
-      flex: 0 0 auto; min-height: 44px; padding: 0 16px;
+      flex: 0 0 auto; min-height: 44px; padding: 0 15px;
       border-radius: var(--r-pill); border: 1px solid var(--line-strong);
-      background: var(--surface); color: var(--ink-2); font-size: 14px; font-weight: 600;
+      background: var(--surface); color: var(--ink-2); font-size: 13.5px; font-weight: 600;
       white-space: nowrap; cursor: pointer;
       transition: background 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
     }
     .pill.is-on { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
 
-    .card-list { display: grid; gap: 14px; }
-    .proj-card {
+    .card-list { display: grid; gap: 16px; }
+    .pcard {
       background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
-      overflow: hidden; box-shadow: var(--sh-card); cursor: pointer;
-      transition: transform 160ms var(--ease);
+      overflow: hidden; box-shadow: var(--sh-card);
     }
-    .proj-card:active { transform: scale(0.988); }
-    .proj-card__media { position: relative; aspect-ratio: 16 / 10; background: var(--surface-2); overflow: hidden; }
-    .proj-card__media img { width: 100%; height: 100%; object-fit: cover; }
-    .proj-card__body { padding: 14px 16px 16px; }
-    .proj-card__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .proj-card__code { font-size: 12.5px; color: var(--muted); flex-shrink: 0; }
-    .proj-card__specs { font-size: 13.5px; color: var(--ink-2); margin-top: 5px; line-height: 1.35; }
-    .proj-card__foot {
+    .pcard__media {
+      position: relative; aspect-ratio: 16 / 10.4;
+      background: var(--surface-2); overflow: hidden;
+    }
+    .pcard__track {
+      display: flex; width: 100%; height: 100%;
+      overflow-x: auto; scroll-snap-type: x mandatory;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .pcard__track::-webkit-scrollbar { display: none; }
+    .pcard__slide {
+      flex: 0 0 100%; width: 100%; height: 100%;
+      scroll-snap-align: start; scroll-snap-stop: always;
+      position: relative; cursor: pointer;
+    }
+    .pcard__slide img { width: 100%; height: 100%; object-fit: cover; }
+    .pcard__slide--plan {
+      background: var(--paper);
+      background-image: radial-gradient(rgba(20, 24, 21, 0.08) 1px, transparent 1px);
+      background-size: 14px 14px;
+      padding: 12px 14px 36px;
+    }
+    .pcard__slide--plan img { object-fit: contain; mix-blend-mode: multiply; }
+    /* Единый левый нижний индикатор (точки + подпись слайда без наездов на 320-360px) */
+    .pcard__hud-l {
+      position: absolute; left: 10px; bottom: 10px; z-index: 2;
+      max-width: calc(100% - 118px);
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 10px; border-radius: var(--r-pill);
+      background: rgba(20, 24, 21, 0.66); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      color: #FFFFFF; font-size: 11.5px; font-weight: 600;
+      pointer-events: none;
+    }
+    .pcard__dots {
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+    .pcard__dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      transition: width 180ms var(--ease), background 180ms var(--ease);
+    }
+    .pcard__dot.is-on { width: 13px; border-radius: 99px; background: #FFFFFF; }
+    .pcard__hud-lbl {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      line-height: 1.15;
+    }
+    .pcard__hud-lbl:empty { display: none; }
+    .pcard__plan-btn {
+      position: absolute; right: 10px; bottom: 9px; z-index: 3;
+      min-height: 32px; padding: 0 11px; border-radius: var(--r-pill); border: 0;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+      color: var(--ink); font-size: 11.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      box-shadow: 0 2px 8px rgba(20, 24, 21, 0.16);
+    }
+    .pcard__plan-btn svg { width: 13px; height: 13px; stroke: var(--brand); fill: none; stroke-width: 1.9; }
+    .pcard__plan-btn.is-on { background: var(--ink); color: #FFFFFF; }
+    .pcard__plan-btn.is-on svg { stroke: #FFFFFF; }
+
+    .pcard__body { padding: 14px 16px 16px; cursor: pointer; }
+    .pcard__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .pcard__meta-code { font-size: 12.5px; color: var(--muted); flex-shrink: 0; }
+
+    /* Архитектурный штамп 4 параметров */
+    .pcard__grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 13px; margin-top: 11px; overflow: hidden;
+    }
+    .pcard__cell { padding: 8px 6px; text-align: center; min-width: 0; }
+    .pcard__cell + .pcard__cell { border-left: 1px solid var(--line); }
+    .pcard__clbl {
+      display: block; font-size: 10.5px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pcard__cval {
+      display: block; font-size: 13px; font-weight: 700; color: var(--ink);
+      margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Чипы фишек и зон */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      padding: 4px 9px; border-radius: 8px;
+      background: var(--surface-2); color: var(--ink-2);
+      font-size: 11.5px; font-weight: 600; line-height: 1.25;
+    }
+    .chip--accent { background: var(--accent-soft); color: var(--accent); }
+    .chip--brand { background: var(--brand-soft); color: var(--brand); }
+    .zone-chip-btn {
+      padding: 5px 10px; min-height: 30px; border-radius: 9px;
+      border: 1px solid var(--line-strong); background: var(--surface);
+      color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .zone-chip-btn b { color: var(--brand); font-weight: 700; }
+    .zone-chip-btn:active { background: var(--brand-soft); border-color: var(--brand); }
+
+    /* Подвал карточки с ценой, ставкой за м² и 1-м этапом */
+    .pcard__foot {
+      margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line);
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
     }
-    .proj-card__price { font-size: 18px; font-weight: 800; color: var(--brand); line-height: 1.15; }
-    .proj-card__pnote { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .go-circle {
-      width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2);
-      color: var(--ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    .pcard__price-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .pcard__price { font-size: 19.5px; font-weight: 800; color: var(--brand); letter-spacing: -0.02em; line-height: 1.1; }
+    .pcard__tier {
+      font-size: 11.5px; font-weight: 700; color: var(--ink-2);
+      background: var(--surface-2); padding: 2px 8px; border-radius: 6px;
     }
-    .go-circle svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .pcard__subprice { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+    .pcard__cta-pill {
+      min-height: 40px; padding: 0 13px; border-radius: 11px;
+      background: var(--brand-soft); color: var(--brand);
+      font-size: 13px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .pcard__cta-pill svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
     .case-lead {
-      font-size: 13.5px; color: var(--ink-2); margin-top: 6px; line-height: 1.45;
+      font-size: 13.5px; color: var(--ink-2); margin-top: 8px; line-height: 1.44;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
 
-    /* ===== ШТОРКИ (BOTTOM SHEETS) ===== */
+    /* ===== ШТОРКИ (BOTTOM SHEETS — АРХИТЕКТУРНОЕ ДОСЬЕ) ===== */
     .sheet-bg {
       position: fixed; inset: 0; z-index: 60;
-      background: rgba(20, 24, 21, 0.48); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      background: rgba(20, 24, 21, 0.50); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
       display: flex; align-items: flex-end; justify-content: center;
       opacity: 0; visibility: hidden; pointer-events: none;
       transition: opacity 220ms var(--ease), visibility 220ms;
     }
     .sheet-bg.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
     .sheet {
-      width: 100%; max-width: 560px; max-height: 92dvh;
-      background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+      width: 100%; max-width: 560px; max-height: 93dvh;
+      background: var(--bg); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
       display: flex; flex-direction: column; overflow: hidden;
       transform: translateY(100%); transition: transform 320ms var(--ease);
     }
@@ -562,85 +897,262 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     @media (prefers-reduced-motion: reduce) {
       .sheet-bg, .sheet, .calc-dock { transition: none; }
     }
-    .sheet__top { padding: 10px 14px 12px 16px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
-    .sheet__bar { width: 38px; height: 4px; border-radius: 99px; background: var(--line-strong); margin: 0 auto 10px; }
+    .sheet__top {
+      padding: 10px 14px 10px 16px; background: var(--surface);
+      border-bottom: 1px solid var(--line); flex-shrink: 0;
+    }
+    .sheet__bar { width: 38px; height: 4px; border-radius: 99px; background: var(--line-strong); margin: 0 auto 9px; }
     .sheet__hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .sheet__sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .sheet__close {
       width: 44px; height: 44px; border-radius: 50%; border: 0; flex-shrink: 0;
       background: var(--surface-2); color: var(--ink); cursor: pointer;
       display: flex; align-items: center; justify-content: center;
     }
     .sheet__close svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
-    .sheet__scroll { flex: 1; overflow-y: auto; padding: 14px 16px 20px; -webkit-overflow-scrolling: touch; }
+    .sheet__scroll { flex: 1; overflow-y: auto; padding: 14px 14px 22px; -webkit-overflow-scrolling: touch; }
     .sheet__foot {
       flex-shrink: 0; border-top: 1px solid var(--line); background: var(--surface);
-      padding: 12px 16px calc(12px + var(--safe-b));
+      padding: 11px 16px calc(11px + var(--safe-b));
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
     .sheet__price { font-size: 19px; font-weight: 800; color: var(--ink); line-height: 1.1; }
     .sheet__plbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .sheet__cta {
-      min-height: 48px; padding: 0 20px; border-radius: var(--r-ctrl); border: 0;
+      min-height: 48px; padding: 0 18px; border-radius: var(--r-ctrl); border: 0;
       background: var(--brand); color: #FFFFFF; font-size: 14.5px; font-weight: 700;
       white-space: nowrap; cursor: pointer; flex-shrink: 0;
     }
     .sheet__cta--full { width: 100%; }
 
-    /* Свайп-галерея со счётчиком и вкладкой Фото / Планировка */
+    /* Мультирежимная галерея в досье */
     .gal-wrap {
-      position: relative; border-radius: 16px; overflow: hidden;
-      margin-bottom: 14px; background: var(--surface-2);
+      position: relative; border-radius: 18px; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--line);
+      box-shadow: var(--sh-card); margin-bottom: 10px;
     }
     .gal-track {
       display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
       scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
     .gal-track::-webkit-scrollbar { display: none; }
-    .gal-slide { flex: 0 0 100%; aspect-ratio: 4 / 3; scroll-snap-align: start; scroll-snap-stop: always; background: var(--surface-2); }
+    .gal-slide {
+      flex: 0 0 100%; aspect-ratio: 4 / 3; scroll-snap-align: start; scroll-snap-stop: always;
+      background: var(--surface-2); position: relative; cursor: zoom-in;
+    }
     .gal-slide img { width: 100%; height: 100%; object-fit: cover; }
-    .gal-slide--plan { background: #FFFFFF; padding: 8px; }
-    .gal-slide--plan img { object-fit: contain; }
-    .gal-counter {
-      position: absolute; right: 10px; bottom: 10px;
-      padding: 4px 10px; border-radius: var(--r-pill);
-      background: rgba(20, 24, 21, 0.72); backdrop-filter: blur(8px);
+    .gal-slide--sheet {
+      background: #FFFFFF;
+      background-image: radial-gradient(rgba(20, 24, 21, 0.07) 1px, transparent 1px);
+      background-size: 14px 14px;
+      padding: 12px 12px 42px;
+    }
+    .gal-slide--sheet img { object-fit: contain; mix-blend-mode: multiply; }
+    .gal-caption {
+      position: absolute; left: 10px; bottom: 10px; z-index: 2; max-width: calc(100% - 110px);
+      padding: 5px 11px; border-radius: var(--r-pill);
+      background: rgba(20, 24, 21, 0.74); backdrop-filter: blur(8px);
       color: #FFFFFF; font-size: 12px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
     }
-    .gal-switch {
-      position: absolute; left: 10px; bottom: 10px;
-      background: rgba(20, 24, 21, 0.68); backdrop-filter: blur(10px);
-      padding: 3px; border-radius: var(--r-pill); display: inline-flex; gap: 2px;
+    .gal-counter {
+      position: absolute; right: 10px; bottom: 10px; z-index: 2;
+      padding: 5px 10px; border-radius: var(--r-pill);
+      background: rgba(20, 24, 21, 0.74); backdrop-filter: blur(8px);
+      color: #FFFFFF; font-size: 12px; font-weight: 600; pointer-events: none;
     }
-    .gal-switch button {
-      border: 0; background: transparent; color: rgba(255,255,255,0.86);
-      padding: 5px 11px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; cursor: pointer;
+    .gal-zoom-btn {
+      position: absolute; top: 10px; right: 10px; z-index: 3;
+      width: 38px; height: 38px; border-radius: 50%; border: 0;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px);
+      color: var(--ink); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 10px rgba(20, 24, 21, 0.16);
     }
-    .gal-switch button.is-on { background: #FFFFFF; color: var(--ink); }
+    .gal-zoom-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; }
 
-    .spec-bar {
-      background: var(--surface-2); border-radius: 14px; padding: 12px 10px;
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+    /* Навигация по режимам галереи / зонам объекта */
+    .gal-modes {
+      display: flex; gap: 6px; overflow-x: auto;
+      margin: 0 -14px 14px; padding: 2px 14px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
-    .spec-bar__item { text-align: center; }
-    .spec-bar__lbl { display: block; font-size: 11.5px; color: var(--muted); }
-    .spec-bar__val { display: block; font-size: 14px; font-weight: 700; color: var(--ink); margin-top: 2px; }
-
-    .pkg-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px; scrollbar-width: none; }
-    .pkg-tabs::-webkit-scrollbar { display: none; }
-    .pkg-tab {
-      flex: 0 0 auto; min-height: 40px; padding: 0 14px; border-radius: var(--r-pill);
-      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
-      font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    .gal-modes::-webkit-scrollbar { display: none; }
+    .gmode-btn {
+      flex: 0 0 auto; min-height: 38px; padding: 0 13px; border-radius: var(--r-pill);
+      border: 1px solid var(--line-strong); background: var(--surface);
+      color: var(--ink-2); font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
     }
-    .pkg-tab.is-on { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+    .gmode-btn small { font-size: 11.5px; opacity: 0.75; font-weight: 600; }
+    .gmode-btn.is-on { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
 
-    .inc-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 7px; }
+    /* Секции досье */
+    .d-box {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 18px; padding: 15px; margin-bottom: 12px;
+      box-shadow: var(--sh-card);
+    }
+    .d-box__hdr {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      margin-bottom: 11px;
+    }
+    .d-box__title { font-size: 15.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+    .d-box__sub { font-size: 12px; color: var(--muted); }
+
+    /* Карточки выбора комплектации в проекте */
+    .var-rail {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .var-card {
+      width: 100%; min-width: 0; padding: 11px 13px; border-radius: 14px;
+      border: 1.5px solid var(--line); background: var(--surface);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      text-align: left; cursor: pointer;
+      transition: border-color 150ms var(--ease), background 150ms var(--ease);
+    }
+    .var-card__name { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .var-card__sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .var-card__r { text-align: right; flex-shrink: 0; }
+    .var-card__price { font-size: 15px; font-weight: 800; color: var(--brand); }
+    .var-card__rate { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+    .var-card.is-on { border-color: var(--brand); background: var(--brand-soft); }
+
+    /* Сетка ТЭП 2x2 */
+    .tep-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .tep-cell {
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .tep-cell__lbl { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.25; }
+    .tep-cell__val { display: block; font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 3px; }
+    .docs-stamp {
+      margin-top: 10px; padding: 9px 11px; border-radius: 11px;
+      background: var(--surface-2); color: var(--ink-2);
+      font-size: 12px; line-height: 1.35; display: flex; align-items: center; gap: 8px;
+    }
+    .docs-stamp svg { width: 16px; height: 16px; stroke: var(--brand); fill: none; stroke-width: 1.8; flex-shrink: 0; }
+
+    /* Визуальная экспликация помещений со шкалами */
+    .room-list { display: grid; gap: 9px; }
+    .room-row { display: grid; gap: 4px; }
+    .room-row.is-hidden { display: none; }
+    .room-row__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+    .room-row__name { color: var(--ink-2); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .room-row__area { font-weight: 700; color: var(--ink); flex-shrink: 0; }
+    .room-bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+    .room-bar__fill { height: 100%; border-radius: 99px; background: var(--brand); }
+    .room-bar__fill--outdoor { background: var(--accent); }
+    .room-bar__fill--aux { background: #6C8A78; }
+    .more-btn {
+      width: 100%; min-height: 40px; margin-top: 10px; border-radius: 10px;
+      border: 1px solid var(--line-strong); background: var(--paper);
+      color: var(--ink-2); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Табы Конструктив / Пирог / Что входит */
+    .spec-tabs {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
+      padding: 4px; background: var(--surface-2); border-radius: 11px; margin-bottom: 12px;
+    }
+    .spec-tab {
+      min-height: 38px; border: 0; border-radius: 8px; background: transparent;
+      color: var(--ink-2); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .spec-tab.is-on { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(20,24,21,0.08); }
+    .spec-pane { display: none; }
+    .spec-pane.is-on { display: block; }
+
+    .inc-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
     .inc-list li {
-      position: relative; padding-left: 20px; font-size: 13.5px; color: var(--ink-2); line-height: 1.4;
+      position: relative; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); line-height: 1.42;
     }
     .inc-list li::before {
-      content: '✓'; position: absolute; left: 0; top: 0; color: var(--brand); font-weight: 700;
+      content: '✓'; position: absolute; left: 0; top: 0; color: var(--brand); font-weight: 800;
     }
+    .inc-list li.is-opt { color: var(--muted); }
+    .inc-list li.is-opt::before { content: '○'; color: var(--muted); font-weight: 600; }
+
+    .struct-table { display: grid; gap: 7px; }
+    .struct-row {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding-bottom: 7px; border-bottom: 1px solid var(--line); font-size: 13px;
+    }
+    .struct-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .struct-row__k { color: var(--muted); flex: 0 0 38%; }
+    .struct-row__v { color: var(--ink); font-weight: 600; text-align: right; }
+
+    .layer-pills { display: flex; gap: 6px; margin: 12px 0 10px; overflow-x: auto; scrollbar-width: none; }
+    .layer-pills::-webkit-scrollbar { display: none; }
+    .layer-pill {
+      flex: 0 0 auto; min-height: 34px; padding: 0 12px; border-radius: var(--r-pill);
+      border: 1px solid var(--line-strong); background: var(--paper);
+      color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .layer-pill.is-on { background: var(--brand); border-color: var(--brand); color: #FFFFFF; }
+    .layer-stack { display: grid; gap: 6px; }
+    .layer-step {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 10px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line);
+      font-size: 13px; color: var(--ink-2);
+    }
+    .layer-step__n {
+      width: 20px; height: 20px; border-radius: 50%; background: var(--brand-soft); color: var(--brand);
+      font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Перекрёстная карточка связи Проект <-> Построенный дом */
+    .cross-card {
+      width: 100%; padding: 11px 13px; border-radius: 16px; margin-bottom: 12px;
+      border: 1px solid rgba(25, 59, 41, 0.20); background: var(--brand-soft);
+      display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer;
+    }
+    .cross-card img { width: 58px; height: 46px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+    .cross-card__txt { flex: 1; min-width: 0; }
+    .cross-card__eyebrow { display: block; font-size: 11px; font-weight: 700; color: var(--brand); }
+    .cross-card__title { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cross-card svg { width: 18px; height: 18px; stroke: var(--brand); fill: none; stroke-width: 2; flex-shrink: 0; }
+
+    /* Полноэкранный лайтбокс чертежей и фото */
+    .zoom-bg {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(16, 19, 17, 0.96);
+      display: flex; flex-direction: column;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 200ms var(--ease), visibility 200ms;
+    }
+    .zoom-bg.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+    .zoom-top {
+      padding: calc(10px + var(--safe-t)) 14px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      color: #FFFFFF;
+    }
+    .zoom-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zoom-close {
+      width: 44px; height: 44px; border-radius: 50%; border: 0;
+      background: rgba(255, 255, 255, 0.14); color: #FFFFFF; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .zoom-close svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .zoom-stage {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      overflow: auto; padding: 8px 10px; touch-action: pan-x pan-y pinch-zoom;
+    }
+    .zoom-stage img {
+      max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px;
+      background: #FFFFFF;
+    }
+    .zoom-nav {
+      padding: 10px 16px calc(16px + var(--safe-b));
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .zoom-btn {
+      min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 0;
+      background: rgba(255, 255, 255, 0.14); color: #FFFFFF; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .zoom-count { color: rgba(255, 255, 255, 0.78); font-size: 13px; font-weight: 600; }
 
     /* Форма заявки */
     .summary-pill {
@@ -668,8 +1180,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     }
     .ok-ico svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 2.2; }
 
-    /* Юрблок */
-    .legal { font-size: 11.5px; color: var(--muted); text-align: center; padding: 10px 8px 4px; line-height: 1.5; }
+    .legal { font-size: 11.5px; color: var(--muted); text-align: center; padding: 14px 8px 4px; line-height: 1.5; }
     .legal a { color: var(--muted); }
 
     /* Плавающий стеклянный таббар */
@@ -692,7 +1203,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .tab.is-on { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
     .tab.is-on svg { stroke-width: 1.9; }
 
-    /* Тонкая подстройка под 360px */
+    /* Адаптация под узкие экраны 360px */
     @media (max-width: 374px) {
       .hero__title { font-size: 24px; }
       h1 { font-size: 22px; }
@@ -700,6 +1211,9 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       .calc-dock__sum { font-size: 18.5px; }
       .calc-dock__cta { padding: 0 13px; font-size: 13.5px; }
       .area-big { font-size: 24px; }
+      .pcard__price { font-size: 18px; }
+      .pcard__cval { font-size: 12px; }
+      .pcard__cta-pill { padding: 0 10px; font-size: 12.5px; }
     }
   </style>
 </head>
@@ -724,11 +1238,11 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     <!-- ЭКРАН 1: ГЛАВНАЯ -->
     <section class="screen is-active" id="scr-home">
       <div class="hero">
-        <img class="hero__img" src="${heroPhoto}" alt="Построенный каркасный дом Каркас Комфорт">
+        <img class="hero__img" src="${heroClean}" alt="Построенный каркасный дом Каркас Комфорт">
         <button type="button" class="hero__badge" id="hero-case-btn">${heroBadge}</button>
         <div class="hero__body">
           <h1 class="hero__title">Каркасные дома в Твери и МО</h1>
-          <p class="hero__sub">Тёплый контур от 57 000 ₽/м². Цена фиксируется в договоре, гарантия 5 лет.</p>
+          <p class="hero__sub">Тёплый контур от 57 000 ₽/м². Поэтапная оплата по договору, гарантия 5 лет.</p>
           <button type="button" class="btn btn--white" data-go="calc">
             <span>Рассчитать стоимость</span>
             <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
@@ -738,7 +1252,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
 
       <div class="facts">
         <div class="facts__cell"><span class="facts__val">от 1,5 мес.</span><span class="facts__lbl">срок сборки</span></div>
-        <div class="facts__cell"><span class="facts__val">5 лет</span><span class="facts__lbl">гарантия</span></div>
+        <div class="facts__cell"><span class="facts__val">5–6 этапов</span><span class="facts__lbl">оплата по работам</span></div>
         <div class="facts__cell"><span class="facts__val">В чат MAX</span><span class="facts__lbl">готовая смета</span></div>
       </div>
 
@@ -750,7 +1264,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
 
       <div class="sec-hdr">
         <h2>Построенные дома</h2>
-        <button type="button" class="sec-link" data-go="cases">Все объекты →</button>
+        <button type="button" class="sec-link" data-go="cases">Все ${normalizedCases.length} →</button>
       </div>
       <div class="hscroll" id="home-cases"></div>
 
@@ -764,7 +1278,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     <!-- ЭКРАН 2: КАЛЬКУЛЯТОР -->
     <section class="screen" id="scr-calc">
       <h1>Расчёт стоимости</h1>
-      <p class="screen-sub">Выберите параметры — ориентир обновится сразу внизу</p>
+      <p class="screen-sub">Выберите параметры — смета и этапы обновятся сразу</p>
 
       <div class="card">
         <div class="step-top">
@@ -802,7 +1316,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       <div class="card stages-card" id="c-stages-card">
         <button type="button" class="stages-toggle" id="c-stages-toggle" aria-expanded="false">
           <div>
-            <h2>Оплата по этапам</h2>
+            <h2>Разбивка оплаты по этапам</h2>
             <span class="stages-toggle__sub" id="c-stages-sub">5 этапов · ориентировочно</span>
           </div>
           <div class="stages-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
@@ -823,24 +1337,35 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
 
     <!-- ЭКРАН 3: ПРОЕКТЫ -->
     <section class="screen" id="scr-projects">
-      <div class="sec-hdr" style="margin-bottom:0;">
+      <div class="sec-hdr" style="margin-bottom:2px;">
         <h1>Готовые проекты</h1>
-        <span class="muted" id="p-count">8 проектов</span>
+        <span class="muted tnum" id="p-count">8 проектов</span>
       </div>
+      <p class="screen-sub" style="margin-bottom:4px;">Листайте фото и планировки прямо в карточке</p>
       <div class="filter-strip" id="p-filter">
-        <button type="button" class="pill is-on" data-pf="all">Все</button>
+        <button type="button" class="pill is-on" data-pf="all">Все 8</button>
         <button type="button" class="pill" data-pf="s">До 100 м²</button>
         <button type="button" class="pill" data-pf="m">100–120 м²</button>
         <button type="button" class="pill" data-pf="l">От 120 м²</button>
         <button type="button" class="pill" data-pf="terrace">С террасой</button>
+        <button type="button" data-pf="light" class="pill">Второй свет</button>
       </div>
       <div class="card-list" id="projects-list"></div>
     </section>
 
     <!-- ЭКРАН 4: ПОСТРОЕНО -->
     <section class="screen" id="scr-cases">
-      <h1>Построенные дома</h1>
-      <p class="screen-sub">Реальные объекты в Твери и Тверской области</p>
+      <div class="sec-hdr" style="margin-bottom:2px;">
+        <h1>Построенные дома</h1>
+        <span class="muted tnum" id="cases-count">${normalizedCases.length} объектов</span>
+      </div>
+      <p class="screen-sub" style="margin-bottom:4px;">Живые съёмки снаружи, внутри, в санузлах и котельных</p>
+      <div class="filter-strip" id="cases-filter">
+        <button type="button" class="pill is-on" data-cf="all">Все объекты</button>
+        <button type="button" class="pill" data-cf="interior">С интерьером и сетями</button>
+        <button type="button" class="pill" data-cf="terrace">С террасой</button>
+        <button type="button" class="pill" data-cf="construction">Этап стройки</button>
+      </div>
       <div class="card-list" id="cases-list"></div>
     </section>
 
@@ -860,13 +1385,16 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     <button type="button" class="calc-dock__cta" id="c-send">Получить смету</button>
   </div>
 
-  <!-- ШТОРКА ДЕТАЛЕЙ ПРОЕКТА / ОБЪЕКТА -->
+  <!-- ШТОРКА АРХИТЕКТУРНОГО ДОСЬЕ ПРОЕКТА / ОБЪЕКТА -->
   <div class="sheet-bg" id="detail-bg" aria-hidden="true">
     <div class="sheet">
       <div class="sheet__top">
         <div class="sheet__bar"></div>
         <div class="sheet__hdr">
-          <h2 id="d-title"></h2>
+          <div style="min-width:0;">
+            <h2 id="d-title"></h2>
+            <div class="sheet__sub" id="d-subtitle"></div>
+          </div>
           <button type="button" class="sheet__close" id="d-close" aria-label="Закрыть">
             <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
@@ -875,12 +1403,13 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       <div class="sheet__scroll" id="d-scroll">
         <div class="gal-wrap" id="d-gal-wrap">
           <div class="gal-track" id="d-gallery"></div>
-          <div class="gal-switch" id="d-gal-switch" style="display:none;">
-            <button type="button" class="is-on" data-gmode="photo">Фото</button>
-            <button type="button" data-gmode="plan">Планировка</button>
-          </div>
+          <button type="button" class="gal-zoom-btn" id="d-zoom-btn" aria-label="Увеличить чертёж или фото">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
+          </button>
+          <div class="gal-caption" id="d-gal-caption"></div>
           <div class="gal-counter tnum" id="d-gal-counter">1 / 1</div>
         </div>
+        <div class="gal-modes" id="d-gal-modes"></div>
         <div id="d-body"></div>
       </div>
       <div class="sheet__foot" id="d-foot">
@@ -893,8 +1422,26 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     </div>
   </div>
 
+  <!-- ПОЛНОЭКРАННЫЙ ЗУМ ЧЕРТЕЖЕЙ, ПЛАНИРОВОК И ФОТО -->
+  <div class="zoom-bg" id="zoom-bg" aria-hidden="true">
+    <div class="zoom-top">
+      <div class="zoom-title" id="z-title"></div>
+      <button type="button" class="zoom-close" id="z-close" aria-label="Закрыть просмотр">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="zoom-stage" id="z-stage">
+      <img id="z-img" src="" alt="">
+    </div>
+    <div class="zoom-nav">
+      <button type="button" class="zoom-btn" id="z-prev">← Пред.</button>
+      <span class="zoom-count tnum" id="z-count">1 / 1</span>
+      <button type="button" class="zoom-btn" id="z-next">След. →</button>
+    </div>
+  </div>
+
   <!-- ШТОРКА ЗАЯВКИ (152-ФЗ) -->
-  <div class="sheet-bg" id="lead-bg" aria-hidden="true">
+  <div class="sheet-bg" id="lead-bg" aria-hidden="true" style="z-index:75;">
     <div class="sheet">
       <div class="sheet__top">
         <div class="sheet__bar"></div>
@@ -905,7 +1452,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
           </button>
         </div>
       </div>
-      <div class="sheet__scroll">
+      <div class="sheet__scroll" style="background:var(--surface);">
         <div id="l-form-wrap">
           <div class="summary-pill" id="l-summary"></div>
           <p class="muted" id="l-hint" style="margin:-4px 0 14px;"></p>
@@ -963,9 +1510,25 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     const DATA = ${JSON.stringify(appData).replace(/</g, '\\u003c')};
     const WA = window.WebApp || null;
     const isMaxEnv = Boolean(WA && WA.initData);
-    const haptic = (lvl = 'light') => { try { WA && WA.HapticFeedback && WA.HapticFeedback.impactOccurred(lvl); } catch (_) {} };
-    const money = (n) => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
+    function safePromise(val) {
+      if (val && typeof val.catch === 'function') val.catch(() => {});
+    }
+    const haptic = (lvl = 'light') => {
+      if (!isMaxEnv) return;
+      try { if (WA && WA.HapticFeedback) safePromise(WA.HapticFeedback.impactOccurred(lvl)); } catch (_) {}
+    };
+    const fmtNum = (n) => new Intl.NumberFormat('ru-RU').format(Math.round(n));
+    const money = (n) => fmtNum(n) + ' ₽';
+    const shortMln = (n) => (n >= 1000000 ? (Math.round((n / 1000000) * 100) / 100).toString().replace('.', ',') + ' млн ₽' : Math.round(n / 1000) + ' тыс. ₽');
+    const stageColors = ['#193B29', '#25533A', '#356E4E', '#53896B', '#8A5A17', '#B7853C'];
 
+    function escHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
     function bedLabel(n) {
       const x = Math.abs(Number(n)) % 100, y = x % 10;
       if (x > 10 && x < 20) return n + ' спален';
@@ -979,6 +1542,16 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       if (y === 1) return n + ' проект';
       if (y >= 2 && y <= 4) return n + ' проекта';
       return n + ' проектов';
+    }
+    function objWord(n) {
+      const x = Math.abs(n) % 100, y = x % 10;
+      if (x > 10 && x < 20) return n + ' объектов';
+      if (y === 1) return n + ' объект';
+      if (y >= 2 && y <= 4) return n + ' объекта';
+      return n + ' объектов';
+    }
+    function floorsTxt(f) {
+      return f === 1 ? '1 этаж' : f === 1.5 ? '1,5 этажа' : '2 этажа';
     }
 
     /* ---------- Сквозная аналитика (startapp + UTM + yclid + ym_uid) ---------- */
@@ -1028,20 +1601,21 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     /* ---------- MAX Bridge ---------- */
     let maxUser = null;
     try {
-      if (WA) {
-        WA.ready();
+      if (WA && isMaxEnv) {
+        safePromise(WA.ready());
         maxUser = (WA.initDataUnsafe && WA.initDataUnsafe.user) || null;
         if (maxUser && maxUser.first_name) {
           document.getElementById('greeting').textContent = 'Здравствуйте, ' + maxUser.first_name;
           document.getElementById('l-name').value = maxUser.first_name;
         }
         if (WA.BackButton) {
-          WA.BackButton.onClick(() => {
+          safePromise(WA.BackButton.onClick(() => {
+            if (document.getElementById('zoom-bg').classList.contains('is-open')) { closeZoom(); return; }
             if (document.getElementById('lead-bg').classList.contains('is-open')) { closeLead(); return; }
             if (document.getElementById('detail-bg').classList.contains('is-open')) { closeDetail(); return; }
             if (currentTab !== 'home') { goTab('home'); return; }
-            try { WA.close(); } catch (_) {}
-          });
+            try { safePromise(WA.close()); } catch (_) {}
+          }));
         }
       }
     } catch (_) {}
@@ -1052,12 +1626,13 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     const calcDock = document.getElementById('calc-dock');
     function syncChrome() {
       const sheetOpen = document.getElementById('detail-bg').classList.contains('is-open')
-        || document.getElementById('lead-bg').classList.contains('is-open');
+        || document.getElementById('lead-bg').classList.contains('is-open')
+        || document.getElementById('zoom-bg').classList.contains('is-open');
       document.body.classList.toggle('sheet-open', sheetOpen);
       calcDock.classList.toggle('is-visible', currentTab === 'calc' && !sheetOpen);
       try {
-        if (WA && WA.BackButton) {
-          (currentTab !== 'home' || sheetOpen) ? WA.BackButton.show() : WA.BackButton.hide();
+        if (isMaxEnv && WA && WA.BackButton) {
+          safePromise((currentTab !== 'home' || sheetOpen) ? WA.BackButton.show() : WA.BackButton.hide());
         }
       } catch (_) {}
     }
@@ -1072,7 +1647,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     }
     document.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('click', () => goTab(el.dataset.go)));
 
-    /* ---------- Цены и честные подписи проектов ---------- */
+    /* ---------- Цены, комплектации и этапы оплаты ---------- */
     function projBasePrice(p) {
       return (p.prices && p.prices.kontur) || p.price || p.priceFrom || Math.round(p.area * DATA.pricing.ratePerM2.standart);
     }
@@ -1080,18 +1655,42 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       return (p.prices && p.prices.pod_kluch) || Math.round(p.area * DATA.pricing.ratePerM2.pod_kluch);
     }
     function projPriceKind(p) {
-      if (p.packages && p.packages.length) return 'С сетями и ремонтом';
-      if (p.priceNote && /коммуникац/i.test(p.priceNote)) return 'С коммуникациями';
+      if (p.packages && p.packages.length) return 'С сетями / под ключ';
+      if (p.priceNote && /коммуникац/i.test(p.priceNote)) return 'С сетями по смете';
       if (p.priceNote) return 'По договору';
       return 'Тёплый контур';
     }
+    function projStageTierKey(p, variantPrice, variantText) {
+      if (/контур/i.test(variantText || '')) return 'standart';
+      if (/ремонт|под ключ|чистов/i.test(variantText || '')) return 'pod_kluch';
+      if (/коммуникац|сетями/i.test(variantText || '')) return 'komfort';
+      if (p.layers && p.layers.length) return 'pod_kluch';
+      const rate = variantPrice / (p.area || 100);
+      if (rate >= 73000) return 'pod_kluch';
+      if (rate >= 63000) return 'komfort';
+      return 'standart';
+    }
     function projTerm(p) {
-      if (p.term) return p.term;
+      if (p.term) return p.term.replace('месяца', 'мес.').replace('месяцев', 'мес.');
       const hit = DATA.pricing.terms.find((t) => p.area <= t.maxArea);
-      return hit ? hit.text : '2–3 месяца';
+      return (hit ? hit.text : '2–3 месяца').replace('месяца', 'мес.').replace('месяцев', 'мес.');
+    }
+    function buildStagesHtml(totalSum, tierKey) {
+      const active = DATA.pricing.stages.filter((s) => (s.share[tierKey] || 0) > 0);
+      const bar = '<div class="stages-bar">'
+        + active.map((s, i) => '<span style="flex:' + s.share[tierKey] + ';background:' + stageColors[i % stageColors.length] + ';"></span>').join('')
+        + '</div>';
+      const rows = active.map((s, i) => {
+        const sh = s.share[tierKey] || 0;
+        return '<div class="stage-row">'
+          + '<span class="stage-row__l"><span class="stage-dot" style="background:' + stageColors[i % stageColors.length] + ';"></span><span>' + escHtml(s.name) + '</span></span>'
+          + '<span class="stage-row__r"><span class="stage-row__pct tnum">' + Math.round(sh * 100) + '%</span><span class="stage-row__val tnum">' + money(totalSum * sh) + '</span></span>'
+          + '</div>';
+      }).join('');
+      return { count: active.length, firstSum: totalSum * (active[0] ? active[0].share[tierKey] : 0.12), html: bar + rows };
     }
 
-    /* ---------- Главная: Hero-бейдж, ленты и кнопка просмотра ---------- */
+    /* ---------- Главная: Hero-бейдж, витрины проектов и объектов ---------- */
     document.getElementById('hero-case-btn').addEventListener('click', () => {
       const hit = DATA.cases.find((c) => c.slug === DATA.heroCaseSlug) || DATA.cases[0];
       if (hit) openCase(hit);
@@ -1105,38 +1704,55 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     });
 
     function renderRailProject(p) {
+      const baseP = projBasePrice(p);
+      const perM = Math.round(baseP / p.area / 1000);
       const d = document.createElement('article');
       d.className = 'rail-card';
+      const img = (p.viz[0] && p.viz[0].sm) || '';
+      const badgeRight = p.builtCaseSlug
+        ? '<span class="badge-feat badge-feat--live">Построен</span>'
+        : (p.featureTag ? '<span class="badge-feat">' + escHtml(p.featureTag) + '</span>' : '');
       d.innerHTML =
         '<div class="rail-card__media">'
-        + '<img src="' + (p.viz[0] || '') + '" alt="" loading="lazy">'
+        + '<img src="' + img + '" alt="" loading="lazy">'
         + '<span class="badge-area tnum">' + String(p.area).replace('.', ',') + ' м²</span>'
+        + badgeRight
         + '</div>'
         + '<div class="rail-card__body">'
-        + '<div class="rail-card__title">' + p.name + '</div>'
-        + '<div class="rail-card__meta">' + p.size + ' м · ' + bedLabel(p.bedrooms) + '</div>'
-        + '<div class="rail-card__price tnum">' + (p.price && !(p.packages && p.packages.length) ? '' : 'от ') + money(projBasePrice(p)) + '</div>'
-        + '<div class="rail-card__note">' + projPriceKind(p) + '</div>'
-        + '</div>';
+        + '<div class="rail-card__top"><div class="rail-card__title">' + escHtml(p.name) + '</div><span class="rail-card__code">' + escHtml(p.code) + '</span></div>'
+        + '<div class="rail-card__meta">' + bedLabel(p.bedrooms) + ' · гостиная ' + escHtml(p.kitchenArea) + '</div>'
+        + '<div class="rail-card__foot">'
+        + '<div><div class="rail-card__price tnum">' + (p.price && !(p.packages && p.packages.length) ? '' : 'от ') + money(baseP) + '</div>'
+        + '<div class="rail-card__note">' + escHtml(projPriceKind(p)) + ' · ≈ ' + perM + ' тыс./м²</div></div>'
+        + '<span class="rail-card__arr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>'
+        + '</div></div>';
       d.addEventListener('click', () => openProject(p));
       return d;
     }
+
     const homeProjs = document.getElementById('home-projects');
     DATA.projects.forEach((p) => homeProjs.appendChild(renderRailProject(p)));
 
     const homeCases = document.getElementById('home-cases');
-    DATA.cases.slice(0, 6).forEach((c) => {
+    DATA.cases.slice(0, 7).forEach((c) => {
       const d = document.createElement('article');
       d.className = 'rail-card';
+      const zonesSummary = c.groups.length > 1
+        ? c.groups.slice(0, 3).map((g) => g.title).join(' · ')
+        : (c.term ? 'Срок сборки ' + c.term : 'Фото со сдачи');
       d.innerHTML =
         '<div class="rail-card__media">'
-        + '<img src="' + (c.photos[0] || '') + '" alt="" loading="lazy">'
+        + '<img src="' + c.cover + '" alt="" loading="lazy">'
         + (c.area ? '<span class="badge-area tnum">' + c.area + ' м²</span>' : '')
+        + '<span class="badge-photos tnum"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' + c.photos.length + '</span>'
         + '</div>'
         + '<div class="rail-card__body">'
-        + '<div class="rail-card__title">' + c.title + '</div>'
-        + '<div class="rail-card__meta" style="margin-bottom:0;">' + c.place + '</div>'
-        + '</div>';
+        + '<div class="rail-card__title" style="margin-bottom:3px;">' + escHtml(c.title) + '</div>'
+        + '<div class="rail-card__meta" style="margin-bottom:8px;">' + escHtml(c.place) + '</div>'
+        + '<div class="rail-card__foot">'
+        + '<div class="rail-card__note" style="color:var(--ink-2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(zonesSummary) + '</div>'
+        + '<span class="rail-card__arr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>'
+        + '</div></div>';
       d.addEventListener('click', () => openCase(c));
       homeCases.appendChild(d);
     });
@@ -1147,7 +1763,6 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       komfort: 'Плюс сети и черновая отделка',
       pod_kluch: 'С сетями и чистовым ремонтом',
     };
-    const stageColors = ['#193B29', '#25533A', '#356E4E', '#4F8766', '#8F601C', '#B6863E'];
 
     const calcState = {
       area: 100,
@@ -1224,7 +1839,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       b.type = 'button';
       b.className = 'opt-tile';
       b.dataset.ex = ex.id;
-      const priceTxt = ex.fixed ? ('+' + Math.round(ex.fixed / 1000) + ' тыс. ₽') : ('+' + new Intl.NumberFormat('ru-RU').format(ex.perM2) + ' ₽/м²');
+      const priceTxt = ex.fixed ? ('+' + Math.round(ex.fixed / 1000) + ' тыс. ₽') : ('+' + fmtNum(ex.perM2) + ' ₽/м²');
       b.innerHTML =
         '<span class="opt-tile__name">' + ex.name + '</span>'
         + '<span class="opt-tile__price tnum">' + priceTxt + '</span>'
@@ -1280,9 +1895,11 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     }
 
     function updateCalc(bump) {
-      const pct = ((calcState.area - 50) / (220 - 50)) * 100;
+      const clampedSlider = Math.min(220, Math.max(50, calcState.area));
+      areaSlider.value = clampedSlider;
+      const pct = ((clampedSlider - 50) / (220 - 50)) * 100;
       areaSlider.style.setProperty('--pct', pct + '%');
-      document.getElementById('c-area-val').textContent = calcState.area + ' м²';
+      document.getElementById('c-area-val').textContent = String(calcState.area).replace('.', ',') + ' м²';
       areaPresets.querySelectorAll('.preset-btn').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.a) === calcState.area));
       floorsEl.querySelectorAll('.seg__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.fl === calcState.floor));
       tiersEl.querySelectorAll('.tier-btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tier === calcState.tier));
@@ -1297,25 +1914,14 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
         clearTimeout(bumpTimer);
         bumpTimer = setTimeout(() => totalEl.classList.remove('is-bump'), 260);
       }
-      document.getElementById('c-meta').textContent = calcState.area + ' м² · ' + r.tierObj.short + ' · этапы ▾';
+      document.getElementById('c-meta').textContent = String(calcState.area).replace('.', ',') + ' м² · ' + r.tierObj.short + ' · этапы ▾';
 
-      const activeStages = DATA.pricing.stages.filter((s) => (s.share[calcState.tier] || 0) > 0);
-      document.getElementById('c-stages-sub').textContent = activeStages.length + ' этапов · ' + r.term;
+      const st = buildStagesHtml(r.sum, calcState.tier);
+      document.getElementById('c-stages-sub').textContent = st.count + ' этапов · ' + r.term + ' · 1-й этап ≈ ' + shortMln(st.firstSum);
       const barEl = document.getElementById('c-stages-bar');
       const stEl = document.getElementById('c-stages');
-      barEl.innerHTML = '';
-      stEl.innerHTML = '';
-      activeStages.forEach((s, i) => {
-        const sh = s.share[calcState.tier] || 0;
-        const seg = document.createElement('span');
-        seg.style.flex = String(sh);
-        seg.style.background = stageColors[i % stageColors.length];
-        barEl.appendChild(seg);
-        const row = document.createElement('div');
-        row.className = 'stage-row';
-        row.innerHTML = '<span>' + s.name + '</span><span class="stage-row__r"><span class="stage-row__pct tnum">' + Math.round(sh * 100) + '%</span><span class="stage-row__val tnum">' + money(r.sum * sh) + '</span></span>';
-        stEl.appendChild(row);
-      });
+      barEl.style.display = 'none';
+      stEl.innerHTML = st.html;
 
       const simEl = document.getElementById('c-similar');
       simEl.innerHTML = '';
@@ -1329,15 +1935,69 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     }
     updateCalc(false);
 
+    function loadIntoCalc({ area, floors, tier, terrace, bath2 }) {
+      calcState.area = Math.min(220, Math.max(50, Math.round(Number(area) || 100)));
+      calcState.floor = floors === 1.5 ? '1.5' : floors === 2 ? '2' : '1';
+      calcState.tier = tier || 'komfort';
+      calcState.extras = new Set();
+      if (terrace) calcState.extras.add('terrace');
+      if (bath2) calcState.extras.add('bath2');
+      calcState.interacted = true;
+      closeDetail();
+      goTab('calc');
+      updateCalc(true);
+    }
+
     document.getElementById('c-send').addEventListener('click', () => {
       const r = calcNumbers();
-      const summary = calcState.area + ' м² · ' + r.fl.name + ' · ' + r.tierObj.name + ' · ' + r.fnd.name.toLowerCase()
+      const summary = String(calcState.area).replace('.', ',') + ' м² · ' + r.fl.name + ' · ' + r.tierObj.name + ' · ' + r.fnd.name.toLowerCase()
         + (r.extraNames.length ? ' · ' + r.extraNames.join(', ') : '')
         + ' · ' + calcState.region + ' · ≈ ' + money(r.sum);
       openLead('Калькулятор MAX · ' + calcState.area + ' м² (' + r.tierObj.name + ')', summary, 'calc');
     });
 
-    /* ---------- Каталог проектов ---------- */
+    /* ---------- Экран 3: Интерактивный каталог проектов ---------- */
+    function attachCardCarousel(cardEl, slideLabels, hasPlanSlide, onOpen) {
+      const slidesCount = slideLabels.length;
+      const track = cardEl.querySelector('.pcard__track');
+      const dots = cardEl.querySelectorAll('.pcard__dot');
+      const hudLbl = cardEl.querySelector('.pcard__hud-lbl');
+      const planBtn = cardEl.querySelector('.pcard__plan-btn');
+
+      function syncCardTrack() {
+        const w = track.clientWidth || 1;
+        const idx = Math.min(slidesCount - 1, Math.max(0, Math.round(track.scrollLeft / w)));
+        dots.forEach((d, i) => d.classList.toggle('is-on', i === idx));
+        if (hudLbl) hudLbl.textContent = slideLabels[idx] || '';
+        if (planBtn && hasPlanSlide) {
+          const onPlan = idx === slidesCount - 1;
+          planBtn.classList.toggle('is-on', onPlan);
+          planBtn.querySelector('span').textContent = onPlan ? 'Фасад' : 'План';
+        }
+      }
+      track.addEventListener('scroll', syncCardTrack, { passive: true });
+
+      if (planBtn && hasPlanSlide) {
+        planBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const w = track.clientWidth || 1;
+          const idx = Math.round(track.scrollLeft / w);
+          const targetIdx = idx === slidesCount - 1 ? 0 : slidesCount - 1;
+          track.scrollLeft = targetIdx * w;
+          syncCardTrack();
+          haptic('light');
+        });
+      }
+
+      cardEl.querySelectorAll('.pcard__slide').forEach((sl) => {
+        sl.addEventListener('click', () => {
+          const mode = sl.dataset.openMode || 'viz';
+          onOpen(mode);
+        });
+      });
+      cardEl.querySelector('.pcard__body').addEventListener('click', () => onOpen('viz'));
+    }
+
     function renderProjects(filter = 'all') {
       const box = document.getElementById('projects-list');
       box.innerHTML = '';
@@ -1345,31 +2005,85 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
         if (filter === 's') return p.area < 100;
         if (filter === 'm') return p.area >= 100 && p.area <= 120;
         if (filter === 'l') return p.area > 120;
-        if (filter === 'terrace') return p.terrace;
+        if (filter === 'terrace') return p.terrace || p.packages.some((k) => /террас/i.test(k.name));
+        if (filter === 'light') return p.chips.includes('Второй свет');
         return true;
       });
       document.getElementById('p-count').textContent = projWord(list.length);
+
       list.forEach((p) => {
         const baseP = projBasePrice(p);
         const perM = Math.round(baseP / p.area / 1000) * 1000;
-        const specs = [p.size + ' м', bedLabel(p.bedrooms), p.terrace ? 'терраса' : null, projTerm(p)].filter(Boolean).join(' · ');
+        const tierKey = projStageTierKey(p, baseP, p.priceNote || projPriceKind(p));
+        const stInfo = buildStagesHtml(baseP, tierKey);
+
+        // Слайды карточки: до 3 фасадов + 1 слайд планировки прямо в ленте!
+        const vizSlides = (p.viz || []).slice(0, 3);
+        const hasPlan = Boolean(p.plan && p.plan.sm);
+        const slideLabels = [];
+        const slidesHtml = vizSlides.map((v, idx) => {
+          slideLabels.push(idx > 0 ? ('Ракурс ' + (idx + 1)) : '');
+          return '<div class="pcard__slide" data-open-mode="viz">'
+            + '<img src="' + v.sm + '" alt="' + escHtml(p.name) + '" loading="lazy">'
+            + '</div>';
+        });
+        if (hasPlan) {
+          slideLabels.push('План · ' + p.rooms.length + ' зон');
+          slidesHtml.push(
+            '<div class="pcard__slide pcard__slide--plan" data-open-mode="plan">'
+            + '<img src="' + p.plan.full + '" alt="Планировка ' + escHtml(p.name) + '" loading="lazy">'
+            + '</div>'
+          );
+        }
+        const totalSlides = slidesHtml.length;
+
+        const rightBadge = p.builtCaseSlug
+          ? '<span class="badge-feat badge-feat--live">Построен вживую</span>'
+          : (p.featureTag ? '<span class="badge-feat">' + escHtml(p.featureTag) + '</span>' : '');
+
+        const pkgMax = p.packages.length > 1 ? Math.max(...p.packages.map((k) => k.price)) : 0;
+        const subPriceLine = p.packages.length > 1
+          ? (p.packages.length + ' варианта до ' + shortMln(pkgMax) + ' · ≈ ' + fmtNum(perM) + ' ₽/м²')
+          : ('≈ ' + fmtNum(perM) + ' ₽/м² · 1-й этап от ' + shortMln(stInfo.firstSum));
+
+        const chipsHtml = p.chips.length
+          ? '<div class="chip-row">'
+            + (p.builtCaseSlug ? '<span class="chip chip--brand">Есть фото со стройки (' + p.builtCasePhotos + ')</span>' : '')
+            + p.chips.map((ch) => '<span class="chip' + (ch === 'Второй свет' ? ' chip--accent' : '') + '">' + escHtml(ch) + '</span>').join('')
+            + '</div>'
+          : '';
+
         const el = document.createElement('article');
-        el.className = 'proj-card';
+        el.className = 'pcard';
         el.innerHTML =
-          '<div class="proj-card__media">'
-          + '<img src="' + (p.viz[0] || '') + '" alt="" loading="lazy">'
-          + '<span class="badge-area tnum">' + String(p.area).replace('.', ',') + ' м²</span>'
-          + (p.packages.length > 1 ? '<span class="badge-pack">' + p.packages.length + ' комплектации</span>' : '')
+          '<div class="pcard__media">'
+          + '<div class="pcard__track">' + slidesHtml.join('') + '</div>'
+          + '<span class="badge-area tnum">' + String(p.area).replace('.', ',') + ' м² · ' + floorsTxt(p.floors) + '</span>'
+          + rightBadge
+          + (totalSlides > 1
+              ? '<div class="pcard__hud-l"><div class="pcard__dots">' + Array.from({ length: totalSlides }, (_, i) => '<span class="pcard__dot' + (i === 0 ? ' is-on' : '') + '"></span>').join('') + '</div><span class="pcard__hud-lbl"></span></div>'
+              : '')
+          + (hasPlan ? '<button type="button" class="pcard__plan-btn"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg><span>План</span></button>' : '')
           + '</div>'
-          + '<div class="proj-card__body">'
-          + '<div class="proj-card__top"><h3>' + p.name + '</h3><span class="proj-card__code">' + p.code + '</span></div>'
-          + '<div class="proj-card__specs">' + specs + '</div>'
-          + '<div class="proj-card__foot">'
-          + '<div><div class="proj-card__price tnum">' + (p.price && !p.packages.length ? '' : 'от ') + money(baseP) + '</div>'
-          + '<div class="proj-card__pnote">' + projPriceKind(p) + ' · ≈ ' + new Intl.NumberFormat('ru-RU').format(perM) + ' ₽/м²</div></div>'
-          + '<span class="go-circle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>'
-          + '</div></div>';
-        el.addEventListener('click', () => openProject(p));
+          + '<div class="pcard__body">'
+          + '<div class="pcard__head"><h3>' + escHtml(p.name) + '</h3><span class="pcard__meta-code tnum">' + escHtml(p.code) + ' · ' + escHtml(p.size) + ' м</span></div>'
+          + '<div class="pcard__grid">'
+          + '<div class="pcard__cell"><span class="pcard__clbl">Гостиная</span><span class="pcard__cval tnum">' + escHtml(p.kitchenArea) + '</span></div>'
+          + '<div class="pcard__cell"><span class="pcard__clbl">Спальни</span><span class="pcard__cval tnum">' + p.bedrooms + ' · ' + p.bathsCount + ' с/у</span></div>'
+          + '<div class="pcard__cell"><span class="pcard__clbl">' + escHtml(p.outdoorLbl) + '</span><span class="pcard__cval tnum">' + escHtml(p.outdoorVal) + '</span></div>'
+          + '<div class="pcard__cell"><span class="pcard__clbl">Сборка</span><span class="pcard__cval">' + escHtml(projTerm(p)) + '</span></div>'
+          + '</div>'
+          + chipsHtml
+          + '<div class="pcard__foot">'
+          + '<div>'
+          + '<div class="pcard__price-row"><span class="pcard__price tnum">' + (p.price && !p.packages.length ? '' : 'от ') + money(baseP) + '</span><span class="pcard__tier">' + escHtml(projPriceKind(p)) + '</span></div>'
+          + '<div class="pcard__subprice tnum">' + escHtml(subPriceLine) + '</div>'
+          + '</div>'
+          + '<span class="pcard__cta-pill"><span>Досье</span><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>'
+          + '</div>'
+          + '</div>';
+
+        attachCardCarousel(el, slideLabels, hasPlan, (startMode) => openProject(p, startMode));
         box.appendChild(el);
       });
     }
@@ -1380,72 +2094,209 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       renderProjects(b.dataset.pf);
     }));
 
-    /* ---------- Построенные дома ---------- */
-    const casesBox = document.getElementById('cases-list');
-    DATA.cases.forEach((c) => {
-      const el = document.createElement('article');
-      el.className = 'proj-card';
-      el.innerHTML =
-        '<div class="proj-card__media">'
-        + '<img src="' + (c.photos[0] || '') + '" alt="" loading="lazy">'
-        + (c.area ? '<span class="badge-area tnum">' + c.area + ' м²</span>' : '')
-        + '<span class="badge-photos tnum"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' + c.photos.length + '</span>'
-        + '</div>'
-        + '<div class="proj-card__body">'
-        + '<h3>' + c.title + '</h3>'
-        + '<div class="proj-card__specs" style="color:var(--muted);">' + c.place + (c.term ? ' · срок ' + c.term : '') + '</div>'
-        + (c.lead ? '<p class="case-lead">' + c.lead + '</p>' : '')
-        + '</div>';
-      el.addEventListener('click', () => openCase(c));
-      casesBox.appendChild(el);
-    });
+    /* ---------- Экран 4: Интерактивный каталог построенных домов ---------- */
+    function renderCases(filter = 'all') {
+      const box = document.getElementById('cases-list');
+      box.innerHTML = '';
+      const list = DATA.cases.filter((c) => {
+        if (filter === 'interior') return c.hasInterior && c.photoStage !== 'construction';
+        if (filter === 'terrace') return c.hasTerrace;
+        if (filter === 'construction') return c.photoStage === 'construction';
+        return true;
+      });
+      document.getElementById('cases-count').textContent = objWord(list.length);
 
-    /* ---------- Шторка деталей со свайп-галереей и табами комплектаций ---------- */
+      list.forEach((c) => {
+        const slides = c.previewSlides || [];
+        const slideLabels = slides.map((sl) => sl.label);
+        const slidesHtml = slides.map((sl) =>
+          '<div class="pcard__slide" data-jump="' + sl.jump + '">'
+          + '<img src="' + sl.src + '" alt="' + escHtml(c.title) + '" loading="lazy">'
+          + '</div>'
+        );
+
+        const linkedProj = c.project ? DATA.projects.find((p) => p.slug === c.project) : null;
+        const topRightBadge = c.photoStage === 'construction'
+          ? '<span class="badge-feat" style="background:var(--accent-soft);color:var(--accent);">Этап стройки</span>'
+          : (c.tier ? '<span class="badge-feat">' + escHtml(c.tier) + '</span>'
+            : (c.hasInterior ? '<span class="badge-feat">Фасад + интерьер</span>' : ''));
+
+        const zoneChipsHtml = c.groups.length > 1
+          ? '<div class="chip-row" style="margin-top:11px;">'
+            + c.groups.map((g) =>
+              '<button type="button" class="zone-chip-btn" data-zstart="' + g.start + '">'
+              + '<span>' + escHtml(g.title) + '</span><b class="tnum">' + g.count + '</b>'
+              + '</button>'
+            ).join('')
+            + '</div>'
+          : '';
+
+        const el = document.createElement('article');
+        el.className = 'pcard';
+        el.innerHTML =
+          '<div class="pcard__media">'
+          + '<div class="pcard__track">' + slidesHtml.join('') + '</div>'
+          + (c.area ? '<span class="badge-area tnum">' + c.area + ' м²' + (c.term ? ' · ' + escHtml(c.term) : '') + '</span>' : '')
+          + topRightBadge
+          + '<div class="pcard__hud-l">'
+          + (slides.length > 1 ? '<div class="pcard__dots">' + slides.map((_, i) => '<span class="pcard__dot' + (i === 0 ? ' is-on' : '') + '"></span>').join('') + '</div>' : '')
+          + '<span class="pcard__hud-lbl">' + escHtml(slideLabels[0] || '') + '</span>'
+          + '</div>'
+          + '<span class="badge-photos tnum"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' + c.photos.length + ' фото</span>'
+          + '</div>'
+          + '<div class="pcard__body">'
+          + '<div class="pcard__head"><h3>' + escHtml(c.title) + '</h3></div>'
+          + '<div class="muted" style="margin-top:3px;">' + escHtml(c.place) + '</div>'
+          + (c.lead ? '<p class="case-lead">' + escHtml(c.lead) + '</p>' : '')
+          + zoneChipsHtml
+          + '<div class="pcard__foot">'
+          + '<div class="pcard__subprice" style="margin-top:0;color:var(--ink-2);font-weight:600;">'
+          + (linkedProj ? 'По проекту «' + escHtml(linkedProj.name) + '» · ' + money(projBasePrice(linkedProj)) : (c.seen.length ? c.seen.length + ' деталей в разборе объекта' : 'Фото со сдачи объекта'))
+          + '</div>'
+          + '<span class="pcard__cta-pill"><span>Смотреть</span><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>'
+          + '</div>'
+          + '</div>';
+
+        const track = el.querySelector('.pcard__track');
+        const dots = el.querySelectorAll('.pcard__dot');
+        const hudLbl = el.querySelector('.pcard__hud-lbl');
+        track.addEventListener('scroll', () => {
+          const w = track.clientWidth || 1;
+          const idx = Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / w)));
+          dots.forEach((d, i) => d.classList.toggle('is-on', i === idx));
+          if (hudLbl) hudLbl.textContent = slideLabels[idx] || '';
+        }, { passive: true });
+
+        el.querySelectorAll('.pcard__slide').forEach((sl) => {
+          sl.addEventListener('click', () => openCase(c, Number(sl.dataset.jump) || c.coverIndex));
+        });
+        el.querySelectorAll('.zone-chip-btn').forEach((zb) => {
+          zb.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCase(c, Number(zb.dataset.zstart) || 0);
+          });
+        });
+        el.querySelector('.pcard__body').addEventListener('click', () => openCase(c, c.coverIndex));
+        box.appendChild(el);
+      });
+    }
+    renderCases('all');
+    document.querySelectorAll('#cases-filter .pill').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('#cases-filter .pill').forEach((x) => x.classList.toggle('is-on', x === b));
+      haptic('light');
+      renderCases(b.dataset.cf);
+    }));
+
+    /* ---------- Мультирежимная галерея и полноэкранный зум ---------- */
     let activeDetailPayload = { project: '', summary: '', kind: 'project' };
     const galTrack = document.getElementById('d-gallery');
     const galCounter = document.getElementById('d-gal-counter');
-    const galSwitch = document.getElementById('d-gal-switch');
-    let galTotal = 1;
-    let galHasPlan = false;
+    const galCaption = document.getElementById('d-gal-caption');
+    const galModes = document.getElementById('d-gal-modes');
 
-    function syncGalControls() {
+    let galItems = [];   // [{ sm, full, title, isSheet, modeKey }]
+    let galModeDefs = []; // [{ key, label, count, start, end }]
+    let galCurrentIdx = 0;
+
+    function syncGalUI() {
       const w = galTrack.clientWidth || 1;
-      const idx = Math.min(galTotal - 1, Math.max(0, Math.round(galTrack.scrollLeft / w)));
-      galCounter.textContent = (idx + 1) + ' / ' + galTotal;
-      if (galHasPlan) {
-        const onPlan = idx === galTotal - 1;
-        galSwitch.querySelector('[data-gmode="photo"]').classList.toggle('is-on', !onPlan);
-        galSwitch.querySelector('[data-gmode="plan"]').classList.toggle('is-on', onPlan);
+      const idx = Math.min(Math.max(0, Math.round(galTrack.scrollLeft / w)), Math.max(0, galItems.length - 1));
+      galCurrentIdx = idx;
+      galCounter.textContent = (idx + 1) + ' / ' + Math.max(1, galItems.length);
+      const item = galItems[idx];
+      if (item && item.title) {
+        galCaption.textContent = item.title;
+        galCaption.style.display = 'block';
+      } else {
+        galCaption.style.display = 'none';
       }
+      galModes.querySelectorAll('.gmode-btn').forEach((btn) => {
+        const s = Number(btn.dataset.start);
+        const e = Number(btn.dataset.end);
+        btn.classList.toggle('is-on', idx >= s && idx <= e);
+      });
     }
-    galTrack.addEventListener('scroll', syncGalControls, { passive: true });
-    galSwitch.querySelectorAll('button').forEach((btn) => btn.addEventListener('click', () => {
+    galTrack.addEventListener('scroll', syncGalUI, { passive: true });
+
+    function jumpGalleryTo(idx) {
+      const safeIdx = Math.min(Math.max(0, idx), Math.max(0, galItems.length - 1));
       const w = galTrack.clientWidth || 1;
-      const target = btn.dataset.gmode === 'plan' ? (galTotal - 1) * w : 0;
-      galTrack.scrollLeft = target;
-      syncGalControls();
+      galTrack.scrollLeft = safeIdx * w;
+      syncGalUI();
+    }
+
+    function setupGallery(items, modes, startIndex = 0) {
+      galItems = items.length ? items : [{ sm: '', full: '', title: '', isSheet: false }];
+      galModeDefs = modes || [];
+      galTrack.innerHTML = galItems.map((it, i) =>
+        '<div class="gal-slide' + (it.isSheet ? ' gal-slide--sheet' : '') + '" data-gi="' + i + '">'
+        + '<img src="' + (it.isSheet ? it.full : it.sm) + '" alt="' + escHtml(it.title || '') + '"' + (i > 1 ? ' loading="lazy"' : '') + '>'
+        + '</div>'
+      ).join('');
+
+      if (galModeDefs.length > 1) {
+        galModes.style.display = 'flex';
+        galModes.innerHTML = galModeDefs.map((m) =>
+          '<button type="button" class="gmode-btn" data-key="' + escHtml(m.key) + '" data-start="' + m.start + '" data-end="' + m.end + '">'
+          + '<span>' + escHtml(m.label) + '</span>'
+          + (m.count > 1 ? '<small class="tnum">' + m.count + '</small>' : '')
+          + '</button>'
+        ).join('');
+        galModes.querySelectorAll('.gmode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            haptic('light');
+            jumpGalleryTo(Number(btn.dataset.start) || 0);
+          });
+        });
+      } else {
+        galModes.style.display = 'none';
+        galModes.innerHTML = '';
+      }
+
+      galTrack.querySelectorAll('.gal-slide').forEach((sl) => {
+        sl.addEventListener('click', () => openZoom(Number(sl.dataset.gi) || 0));
+      });
+
+      requestAnimationFrame(() => jumpGalleryTo(startIndex));
+    }
+
+    /* Полноэкранный лайтбокс */
+    let zoomIdx = 0;
+    function syncZoomSlide() {
+      const it = galItems[zoomIdx] || galItems[0];
+      if (!it) return;
+      document.getElementById('z-img').src = it.full || it.sm;
+      document.getElementById('z-title').textContent = it.title || document.getElementById('d-title').textContent;
+      document.getElementById('z-count').textContent = (zoomIdx + 1) + ' / ' + galItems.length;
+      document.getElementById('z-prev').disabled = zoomIdx <= 0;
+      document.getElementById('z-next').disabled = zoomIdx >= galItems.length - 1;
+    }
+    function openZoom(idx) {
+      if (!galItems.length) return;
       haptic('light');
-    }));
-
-    function setGallery(photos, plan) {
-      const slides = photos.map((src) => '<div class="gal-slide"><img src="' + src + '" alt=""></div>');
-      galHasPlan = Boolean(plan);
-      if (plan) slides.push('<div class="gal-slide gal-slide--plan"><img src="' + plan + '" alt="Планировка"></div>');
-      galTotal = Math.max(1, slides.length);
-      galTrack.innerHTML = slides.join('');
-      galTrack.scrollLeft = 0;
-      galSwitch.style.display = galHasPlan ? 'inline-flex' : 'none';
-      galCounter.textContent = '1 / ' + galTotal;
-      if (galHasPlan) {
-        galSwitch.querySelector('[data-gmode="photo"]').classList.add('is-on');
-        galSwitch.querySelector('[data-gmode="plan"]').classList.remove('is-on');
-      }
+      zoomIdx = Math.min(Math.max(0, idx), galItems.length - 1);
+      syncZoomSlide();
+      document.getElementById('zoom-bg').classList.add('is-open');
+      syncChrome();
     }
+    function closeZoom() {
+      document.getElementById('zoom-bg').classList.remove('is-open');
+      jumpGalleryTo(zoomIdx);
+      syncChrome();
+    }
+    document.getElementById('d-zoom-btn').addEventListener('click', () => openZoom(galCurrentIdx));
+    document.getElementById('z-close').addEventListener('click', closeZoom);
+    document.getElementById('z-prev').addEventListener('click', () => { if (zoomIdx > 0) { zoomIdx--; haptic('light'); syncZoomSlide(); } });
+    document.getElementById('z-next').addEventListener('click', () => { if (zoomIdx < galItems.length - 1) { zoomIdx++; haptic('light'); syncZoomSlide(); } });
+    document.getElementById('z-stage').addEventListener('click', (e) => { if (e.target.id === 'z-stage') closeZoom(); });
 
-    function openProject(p) {
+    /* ---------- Шторка досье ПРОЕКТА ---------- */
+    function openProject(p, startMode = 'viz') {
       haptic('light');
       reachGoal('maxapp_project_view', { project: p.slug });
       document.getElementById('d-title').textContent = p.name + ' · ' + p.code;
+      document.getElementById('d-subtitle').textContent =
+        String(p.area).replace('.', ',') + ' м² · ' + floorsTxt(p.floors) + ' · ' + bedLabel(p.bedrooms) + ' · сборка ' + projTerm(p);
       document.getElementById('d-scroll').scrollTop = 0;
 
       const priceBox = document.getElementById('d-price-box');
@@ -1454,125 +2305,445 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       ctaBtn.classList.remove('sheet__cta--full');
       ctaBtn.textContent = isMaxEnv ? 'Смета в MAX' : 'Получить смету';
 
-      // Формируем список комплектаций для переключения
+      // Формируем комплектации из реальных данных проекта
       let variants = [];
       if (p.packages && p.packages.length) {
-        variants = p.packages.map((k) => ({
-          name: k.name,
-          size: k.size || p.size,
-          price: k.price,
-          prefix: '',
-          lbl: 'С сетями и ремонтом',
-          note: k.note || p.note,
-          includes: k.includes || [],
-          viz: k.viz && k.viz.length ? k.viz : p.viz,
-          plan: k.plan || p.plan,
-        }));
+        variants = p.packages.map((k) => {
+          const isTurnkey = /ремонт|под ключ/i.test(k.note || '');
+          const shortSub = k.note && !/спецификация/i.test(k.note)
+            ? k.note.replace(/^Полная комплектация с ремонтом под ключ,\s*/i, '').slice(0, 48)
+            : (isTurnkey ? 'С сетями и чистовым ремонтом' : 'Базовый комплект с сетями');
+          return {
+            name: k.name,
+            size: k.size || p.size,
+            price: k.price,
+            prefix: '',
+            lbl: isTurnkey ? 'С сетями и чистовым ремонтом' : 'Базовый комплект с сетями',
+            cardSub: shortSub,
+            tierKey: isTurnkey ? 'pod_kluch' : 'komfort',
+            note: k.note || p.note,
+            includes: k.includes && k.includes.length ? k.includes : p.points,
+            viz: k.viz && k.viz.length ? k.viz : p.viz,
+            plan: k.plan || p.plan,
+            drawings: k.drawings && k.drawings.length ? k.drawings : p.drawings,
+          };
+        });
       } else if (!p.priceNote) {
-        variants = [
-          {
-            name: 'Тёплый контур',
+        const hasWhiteBox = Math.round(p.area * DATA.pricing.ratePerM2.komfort) > projBasePrice(p) + 150000;
+        variants.push({
+          name: 'Тёплый контур',
+          size: p.size,
+          price: projBasePrice(p),
+          prefix: 'от ',
+          lbl: 'Каркас, утепление, кровля, окна, фасад',
+          tierKey: 'standart',
+          note: p.note,
+          includes: DATA.pricing.compare.filter((r) => r.standart).map((r) => r.name),
+          viz: p.viz,
+          plan: p.plan,
+          drawings: p.drawings,
+        });
+        if (hasWhiteBox) {
+          variants.push({
+            name: 'Вайт бокс с сетями',
             size: p.size,
-            price: projBasePrice(p),
+            price: Math.round(p.area * DATA.pricing.ratePerM2.komfort),
             prefix: 'от ',
-            lbl: 'Коробка, фасад, кровля, окна',
+            lbl: 'Тёплый контур + инженерные сети и черновая',
+            tierKey: 'komfort',
             note: p.note,
-            includes: ['Фундамент и обвязка', 'Каркас из сухой доски, кровля', 'Утепление, мембраны, окна и входная дверь', 'Наружная отделка фасада'],
+            includes: DATA.pricing.compare.filter((r) => r.komfort).map((r) => r.name),
             viz: p.viz,
             plan: p.plan,
-          },
-          {
-            name: 'Под ключ',
-            size: p.size,
-            price: projTopPrice(p),
-            prefix: 'от ',
-            lbl: 'С сетями и чистовым ремонтом',
-            note: p.note,
-            includes: ['Полный тёплый контур', 'Электрика, отопление, водоснабжение и канализация', 'Чистовая отделка стен, потолков, полов и санузла', 'Межкомнатные двери и уборка после сдачи'],
-            viz: p.viz,
-            plan: p.plan,
-          },
-        ];
+            drawings: p.drawings,
+          });
+        }
+        variants.push({
+          name: 'Под ключ с отделкой',
+          size: p.size,
+          price: projTopPrice(p),
+          prefix: 'от ',
+          lbl: 'С сетями, сантехникой и чистовой отделкой',
+          tierKey: 'pod_kluch',
+          note: p.note,
+          includes: DATA.pricing.compare.filter((r) => r.pod_kluch).map((r) => r.name),
+          viz: p.viz,
+          plan: p.plan,
+          drawings: p.drawings,
+        });
       } else {
+        const tKey = projStageTierKey(p, projBasePrice(p), p.priceNote);
         variants = [{
           name: projPriceKind(p),
           size: p.size,
           price: projBasePrice(p),
           prefix: '',
           lbl: p.priceNote,
+          tierKey: tKey,
           note: p.note,
           includes: p.points || [],
           viz: p.viz,
           plan: p.plan,
+          drawings: p.drawings,
         }];
       }
 
       const body = document.getElementById('d-body');
-      function renderVariant(idx) {
-        const v = variants[idx] || variants[0];
-        setGallery(v.viz, v.plan);
-        const tabsHtml = variants.length > 1
-          ? '<div class="pkg-tabs">' + variants.map((x, i) => '<button type="button" class="pkg-tab' + (i === idx ? ' is-on' : '') + '" data-vi="' + i + '">' + x.name + '</button>').join('') + '</div>'
-          : '';
-        const incHtml = v.includes.length
-          ? '<ul class="inc-list">' + v.includes.map((s) => '<li>' + s + '</li>').join('') + '</ul>'
-          : '';
-        body.innerHTML =
-          '<div class="spec-bar">'
-          + '<div class="spec-bar__item"><span class="spec-bar__lbl">Площадь</span><span class="spec-bar__val tnum">' + String(p.area).replace('.', ',') + ' м²</span></div>'
-          + '<div class="spec-bar__item"><span class="spec-bar__lbl">Габарит</span><span class="spec-bar__val tnum">' + v.size + ' м</span></div>'
-          + '<div class="spec-bar__item"><span class="spec-bar__lbl">Срок</span><span class="spec-bar__val">' + projTerm(p) + '</span></div>'
-          + '</div>'
-          + tabsHtml
-          + '<p style="font-size:14px;color:var(--ink-2);line-height:1.48;">' + v.note + '</p>'
-          + incHtml;
+      const builtCase = p.builtCaseSlug ? DATA.cases.find((c) => c.slug === p.builtCaseSlug) : null;
 
-        body.querySelectorAll('.pkg-tab').forEach((btn) => btn.addEventListener('click', () => {
+      function renderVariant(idx, desiredMode) {
+        const v = variants[idx] || variants[0];
+        const perM2 = Math.round(v.price / p.area / 1000) * 1000;
+
+        // 1. Галерея: Виды -> Планировка -> Чертежи и разрез
+        const items = [];
+        const modes = [];
+        if (v.viz && v.viz.length) {
+          const s = items.length;
+          v.viz.forEach((img, i) => items.push({
+            sm: img.sm, full: img.full,
+            title: p.name + ' · ракурс ' + (i + 1),
+            isSheet: false, modeKey: 'viz',
+          }));
+          modes.push({ key: 'viz', label: 'Виды', count: v.viz.length, start: s, end: items.length - 1 });
+        }
+        let planStartIdx = 0;
+        if (v.plan && v.plan.full) {
+          planStartIdx = items.length;
+          items.push({
+            sm: v.plan.sm, full: v.plan.full,
+            title: 'Планировка · ' + v.name + ' (' + v.size + ' м)',
+            isSheet: true, modeKey: 'plan',
+          });
+          modes.push({ key: 'plan', label: 'Планировка', count: 1, start: planStartIdx, end: planStartIdx });
+        }
+        if (v.drawings && v.drawings.length) {
+          const ds = items.length;
+          v.drawings.forEach((dr) => items.push({
+            sm: dr.sm, full: dr.full,
+            title: dr.title,
+            isSheet: true, modeKey: 'drawings',
+          }));
+          modes.push({ key: 'drawings', label: 'Чертежи и фасады', count: v.drawings.length, start: ds, end: items.length - 1 });
+        }
+
+        const initialSlide = desiredMode === 'plan' ? planStartIdx : 0;
+        setupGallery(items, modes, initialSlide);
+
+        // 2. Живая перекрёстная ссылка на построенный дом (если есть)
+        const crossHtml = builtCase
+          ? '<button type="button" class="cross-card" id="d-open-built">'
+            + '<img src="' + builtCase.cover + '" alt="">'
+            + '<span class="cross-card__txt">'
+            + '<span class="cross-card__eyebrow">● Дом уже построен в Тверской области</span>'
+            + '<span class="cross-card__title">' + escHtml(builtCase.title) + ' · ' + builtCase.photos.length + ' живых фото</span>'
+            + '</span>'
+            + '<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>'
+            + '</button>'
+          : '';
+
+        // 3. Выбор комплектации с ценами и ставкой за м²
+        const variantsHtml = variants.length > 1
+          ? '<div class="var-rail">'
+            + variants.map((x, i) => {
+              const rate = Math.round(x.price / p.area / 1000);
+              return '<button type="button" class="var-card' + (i === idx ? ' is-on' : '') + '" data-vi="' + i + '">'
+                + '<div style="min-width:0;"><div class="var-card__name">' + escHtml(x.name) + '</div><div class="var-card__sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(x.size + ' м · ' + (x.cardSub || x.lbl)) + '</div></div>'
+                + '<div class="var-card__r"><div class="var-card__price tnum">' + x.prefix + money(x.price) + '</div><div class="var-card__rate tnum">≈ ' + rate + ' тыс. ₽/м²</div></div>'
+                + '</button>';
+            }).join('')
+            + '</div>'
+          : '';
+
+        // 4. Паспорт ТЭП (из реального p.tep + габарит и цена за м²)
+        const tepPairs = [
+          ['Габарит в осях', v.size + ' м'],
+          ['Расчётная ставка', '≈ ' + fmtNum(perM2) + ' ₽/м²'],
+          ...(p.tep || []).slice(0, 4),
+        ].slice(0, 4);
+
+        const tepBoxHtml =
+          '<div class="d-box">'
+          + '<div class="d-box__hdr"><span class="d-box__title">Характеристики дома</span><span class="d-box__sub">Срок: ' + escHtml(projTerm(p)) + '</span></div>'
+          + '<p style="font-size:13.5px;color:var(--ink-2);line-height:1.46;margin-bottom:12px;">' + escHtml(v.note || p.note) + '</p>'
+          + '<div class="tep-grid">'
+          + tepPairs.map(([k, val]) => '<div class="tep-cell"><span class="tep-cell__lbl">' + escHtml(k) + '</span><span class="tep-cell__val tnum">' + escHtml(val) + '</span></div>').join('')
+          + '</div>'
+          + (p.docs ? '<div class="docs-stamp"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>' + escHtml(p.docs) + '</span></div>' : '')
+          + '</div>';
+
+        // 5. Визуальная экспликация помещений со шкалами площадей
+        let roomsBoxHtml = '';
+        if (p.rooms && p.rooms.length) {
+          const maxRoom = Math.max(...p.rooms.map((r) => r.num || 1), 1);
+          const visibleLimit = 6;
+          const needMore = p.rooms.length > visibleLimit + 1;
+          roomsBoxHtml =
+            '<div class="d-box">'
+            + '<div class="d-box__hdr"><span class="d-box__title">Экспликация помещений</span>'
+            + '<span class="d-box__sub tnum">' + p.rooms.length + ' зон' + (p.roomsTotal ? ' · ' + escHtml(p.roomsTotal) + ' м²' : '') + '</span></div>'
+            + '<div class="room-list" id="d-rooms-list">'
+            + p.rooms.map((r, ri) => {
+              const wPct = Math.max(8, Math.round((r.num / maxRoom) * 100));
+              const barCls = r.kind === 'outdoor' ? ' room-bar__fill--outdoor' : (r.kind === 'aux' ? ' room-bar__fill--aux' : '');
+              const hiddenCls = needMore && ri >= visibleLimit ? ' is-hidden' : '';
+              return '<div class="room-row' + hiddenCls + '">'
+                + '<div class="room-row__top"><span class="room-row__name">' + escHtml(r.name) + '</span><span class="room-row__area tnum">' + escHtml(r.area) + ' м²</span></div>'
+                + '<div class="room-bar"><div class="room-bar__fill' + barCls + '" style="width:' + wPct + '%;"></div></div>'
+                + '</div>';
+            }).join('')
+            + '</div>'
+            + (needMore ? '<button type="button" class="more-btn" id="d-rooms-more">Показать все помещения (' + p.rooms.length + ')</button>' : '')
+            + '</div>';
+        }
+
+        // 6. Конструктив, пирог стен/пола/кровли и состав комплектации
+        const hasTechDetails = (p.structure && p.structure.length) || (p.layers && p.layers.length);
+        const compareList = DATA.pricing.compare.map((row) => {
+          const ok = Boolean(row[v.tierKey]);
+          return '<li class="' + (ok ? '' : 'is-opt') + '">' + escHtml(row.name) + (ok ? '' : ' — по выбору') + '</li>';
+        }).join('');
+
+        const incPaneHtml =
+          (v.includes && v.includes.length
+            ? '<ul class="inc-list" style="margin-bottom:10px;">' + v.includes.map((s) => '<li>' + escHtml(s) + '</li>').join('') + '</ul>'
+            : '')
+          + (!hasTechDetails && !(p.packages && p.packages.length)
+            ? ''
+            : '');
+
+        let techPaneHtml = '';
+        if (hasTechDetails) {
+          const structHtml = p.structure.length
+            ? '<div class="struct-table">'
+              + p.structure.map(([k, val]) => '<div class="struct-row"><span class="struct-row__k">' + escHtml(k) + '</span><span class="struct-row__v">' + escHtml(val) + '</span></div>').join('')
+              + '</div>'
+            : '';
+          const layersHtml = p.layers.length
+            ? '<div class="layer-pills" id="d-layer-pills">'
+              + p.layers.map((l, li) => '<button type="button" class="layer-pill' + (li === 0 ? ' is-on' : '') + '" data-li="' + li + '">' + escHtml(l.name) + ' (' + l.items.length + ')</button>').join('')
+              + '</div>'
+              + '<div id="d-layer-body"></div>'
+            : '';
+          techPaneHtml = structHtml + layersHtml;
+        } else {
+          techPaneHtml = '<ul class="inc-list">' + compareList + '</ul>';
+        }
+
+        const specsBoxHtml =
+          '<div class="d-box">'
+          + '<div class="spec-tabs">'
+          + '<button type="button" class="spec-tab is-on" data-sp="inc">Особенности и состав</button>'
+          + '<button type="button" class="spec-tab" data-sp="tech">' + (hasTechDetails ? 'Конструктив и пирог' : 'Матрица комплектации') + '</button>'
+          + '</div>'
+          + '<div class="spec-pane is-on" data-sp-pane="inc">'
+          + (incPaneHtml || '<ul class="inc-list">' + (p.points || []).map((s) => '<li>' + escHtml(s) + '</li>').join('') + '</ul>')
+          + '</div>'
+          + '<div class="spec-pane" data-sp-pane="tech">' + techPaneHtml + '</div>'
+          + '</div>';
+
+        // 7. Разбивка оплаты по этапам в рублях для этого проекта
+        const stagesData = buildStagesHtml(v.price, v.tierKey);
+        const stagesBoxHtml =
+          '<div class="d-box">'
+          + '<div class="d-box__hdr"><span class="d-box__title">Поэтапная оплата</span><span class="d-box__sub tnum">' + stagesData.count + ' траншей по договору</span></div>'
+          + stagesData.html
+          + '<p class="stages-hint">Без предоплаты за весь дом: каждый следующий этап оплачивается по графику строительных работ.</p>'
+          + '</div>';
+
+        // 8. Кнопка переноса проекта в калькулятор
+        const calcBtnHtml =
+          '<button type="button" class="btn btn--outline" id="d-to-calc" style="margin-bottom:4px;">'
+          + '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="13" x2="10" y2="13"/><line x1="14" y1="13" x2="16" y2="13"/></svg>'
+          + '<span>Настроить под себя в калькуляторе</span>'
+          + '</button>';
+
+        body.innerHTML = crossHtml + variantsHtml + tepBoxHtml + roomsBoxHtml + specsBoxHtml + stagesBoxHtml + calcBtnHtml;
+
+        // Обработчики внутри досье
+        if (builtCase) {
+          const builtBtn = document.getElementById('d-open-built');
+          if (builtBtn) builtBtn.addEventListener('click', () => openCase(builtCase, builtCase.coverIndex));
+        }
+
+        body.querySelectorAll('.var-card').forEach((btn) => btn.addEventListener('click', () => {
           haptic('light');
-          renderVariant(Number(btn.dataset.vi));
+          renderVariant(Number(btn.dataset.vi), 'viz');
         }));
 
+        const moreBtn = document.getElementById('d-rooms-more');
+        if (moreBtn) {
+          moreBtn.addEventListener('click', () => {
+            haptic('light');
+            body.querySelectorAll('#d-rooms-list .room-row.is-hidden').forEach((r) => r.classList.remove('is-hidden'));
+            moreBtn.remove();
+          });
+        }
+
+        body.querySelectorAll('.spec-tab').forEach((tb) => tb.addEventListener('click', () => {
+          haptic('light');
+          const target = tb.dataset.sp;
+          body.querySelectorAll('.spec-tab').forEach((x) => x.classList.toggle('is-on', x === tb));
+          body.querySelectorAll('.spec-pane').forEach((pn) => pn.classList.toggle('is-on', pn.dataset.spPane === target));
+        }));
+
+        if (p.layers && p.layers.length) {
+          const layerBody = document.getElementById('d-layer-body');
+          function showLayer(li) {
+            const l = p.layers[li] || p.layers[0];
+            layerBody.innerHTML = '<div class="layer-stack">'
+              + l.items.map((it, k) => '<div class="layer-step"><span class="layer-step__n tnum">' + (k + 1) + '</span><span>' + escHtml(it) + '</span></div>').join('')
+              + '</div>';
+          }
+          showLayer(0);
+          body.querySelectorAll('.layer-pill').forEach((lp) => lp.addEventListener('click', () => {
+            haptic('light');
+            body.querySelectorAll('.layer-pill').forEach((x) => x.classList.toggle('is-on', x === lp));
+            showLayer(Number(lp.dataset.li) || 0);
+          }));
+        }
+
+        document.getElementById('d-to-calc').addEventListener('click', () => {
+          loadIntoCalc({
+            area: p.area,
+            floors: p.floors,
+            tier: v.tierKey,
+            terrace: p.terrace || /террас/i.test(v.name),
+            bath2: p.bathsCount >= 2,
+          });
+        });
+
         document.getElementById('d-foot-price').textContent = v.prefix + money(v.price);
-        document.getElementById('d-foot-lbl').textContent = v.lbl;
+        document.getElementById('d-foot-lbl').textContent = v.lbl + ' · ≈ ' + Math.round(perM2 / 1000) + ' тыс./м²';
         activeDetailPayload = {
           project: 'Проект «' + p.name + '» (' + p.code + ', ' + v.name + ')',
-          summary: 'Проект «' + p.name + '» · ' + String(p.area).replace('.', ',') + ' м² · ' + v.name + ' · ' + v.prefix + money(v.price),
+          summary: 'Проект «' + p.name + '» (' + p.code + ') · ' + String(p.area).replace('.', ',') + ' м² · ' + v.name + ' · ' + v.prefix + money(v.price),
           kind: 'project',
         };
       }
-      renderVariant(0);
+
+      renderVariant(0, startMode);
       document.getElementById('detail-bg').classList.add('is-open');
       syncChrome();
     }
 
-    function openCase(c) {
+    /* ---------- Шторка фотоотчёта ПОСТРОЕННОГО ОБЪЕКТА ---------- */
+    function openCase(c, startPhotoIdx = 0) {
       haptic('light');
       reachGoal('maxapp_project_view', { object: c.slug });
       document.getElementById('d-title').textContent = c.title;
+      document.getElementById('d-subtitle').textContent =
+        c.place + (c.term ? ' · сборка ' + c.term : '') + ' · ' + c.photos.length + ' фото';
       document.getElementById('d-scroll').scrollTop = 0;
-      setGallery(c.photos, '');
 
-      const specItems = [];
-      if (c.area) specItems.push(['Площадь', c.area + ' м²']);
-      if (c.term) specItems.push(['Срок', c.term]);
-      specItems.push(['Локация', c.place.split(',')[0]]);
+      // Размечаем каждый кадр названием его зоны из c.groups
+      const items = c.photos.map((ph, idx) => {
+        const grp = c.groups.find((g) => idx >= g.start && idx <= g.end) || c.groups[0];
+        const localNum = grp ? (idx - grp.start + 1) : (idx + 1);
+        const cap = grp
+          ? (grp.title + (grp.count > 1 ? ' · кадр ' + localNum + ' из ' + grp.count : ''))
+          : ('Фото ' + (idx + 1));
+        return { sm: ph.sm, full: ph.full, title: cap, isSheet: false, modeKey: grp ? grp.title : 'all' };
+      });
+      const modes = c.groups.map((g, gi) => ({
+        key: 'z' + gi,
+        label: g.title,
+        count: g.count,
+        start: g.start,
+        end: g.end,
+      }));
+      setupGallery(items, modes, startPhotoIdx);
 
-      const seenHtml = c.seen.length ? '<ul class="inc-list">' + c.seen.map((s) => '<li>' + s + '</li>').join('') + '</ul>' : '';
+      const linkedProj = c.project ? DATA.projects.find((p) => p.slug === c.project) : null;
+      const crossProjHtml = linkedProj
+        ? '<button type="button" class="cross-card" id="d-open-proj">'
+          + '<img src="' + ((linkedProj.viz[0] && linkedProj.viz[0].sm) || '') + '" alt="">'
+          + '<span class="cross-card__txt">'
+          + '<span class="cross-card__eyebrow">Типовой проект этого дома</span>'
+          + '<span class="cross-card__title">«' + escHtml(linkedProj.name) + '» · ' + escHtml(linkedProj.code) + ' · ' + money(projBasePrice(linkedProj)) + '</span>'
+          + '</span>'
+          + '<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>'
+          + '</button>'
+        : '';
+
+      const specCells = [];
+      if (c.area) specCells.push(['Площадь дома', c.area + ' м²']);
+      if (c.term) specCells.push(['Срок сборки', c.term]);
+      if (c.tier) specCells.push(['Этап сдачи', c.tier]);
+      else if (c.photoStage === 'construction') specCells.push(['Стадия фото', 'Каркас и сети']);
+      else if (c.hasInterior) specCells.push(['Съёмка внутри', 'Отделка и сети']);
+      specCells.push(['Локация', c.place.split(',')[0]]);
+      specCells.push(['Фотоотчёт', c.photos.length + ' кадров · ' + c.groups.length + ' зон']);
+      if (specCells.length < 4) specCells.push(['Уличная зона', c.hasTerrace ? 'Крытая терраса' : 'Крыльцо']);
+      const shownCells = specCells.slice(0, 4);
+
+      const seenHtml = c.seen && c.seen.length
+        ? '<div class="d-box">'
+          + '<div class="d-box__hdr"><span class="d-box__title">Что реализовано на объекте</span><span class="d-box__sub">' + c.seen.length + ' деталей</span></div>'
+          + '<ul class="inc-list">' + c.seen.map((s) => '<li>' + escHtml(s) + '</li>').join('') + '</ul>'
+          + '</div>'
+        : '';
+
+      const actionsHtml =
+        '<div style="display:grid;gap:8px;">'
+        + '<button type="button" class="btn btn--outline" id="d-case-calc">'
+        + '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="13" x2="10" y2="13"/><line x1="14" y1="13" x2="16" y2="13"/></svg>'
+        + '<span>Открыть в калькуляторе' + (c.area ? ' (' + c.area + ' м²)' : '') + '</span>'
+        + '</button>'
+        + '<button type="button" class="btn btn--soft" id="d-case-visit">Записаться на просмотр живой стройки</button>'
+        + '</div>';
+
       document.getElementById('d-body').innerHTML =
-        '<div class="spec-bar" style="grid-template-columns:repeat(' + specItems.length + ',1fr);">'
-        + specItems.map(([l, v]) => '<div class="spec-bar__item"><span class="spec-bar__lbl">' + l + '</span><span class="spec-bar__val">' + v + '</span></div>').join('')
+        crossProjHtml
+        + '<div class="d-box">'
+        + '<div class="d-box__hdr"><span class="d-box__title">Паспорт объекта</span><span class="d-box__sub">' + (c.photoStage === 'construction' ? 'Съёмка стройки' : 'Сданный объект') + '</span></div>'
+        + (c.lead ? '<p style="font-size:13.5px;color:var(--ink-2);line-height:1.46;margin-bottom:12px;">' + escHtml(c.lead) + '</p>' : '')
+        + '<div class="tep-grid">'
+        + shownCells.map(([k, val]) => '<div class="tep-cell"><span class="tep-cell__lbl">' + escHtml(k) + '</span><span class="tep-cell__val">' + escHtml(val) + '</span></div>').join('')
         + '</div>'
-        + '<p style="font-size:13px;color:var(--muted);margin-bottom:6px;">' + c.place + '</p>'
-        + '<p style="font-size:14.5px;color:var(--ink-2);line-height:1.48;">' + c.lead + '</p>'
-        + seenHtml;
+        + '</div>'
+        + seenHtml
+        + actionsHtml;
 
-      document.getElementById('d-price-box').style.display = 'none';
+      if (linkedProj) {
+        document.getElementById('d-open-proj').addEventListener('click', () => openProject(linkedProj, 'plan'));
+      }
+      document.getElementById('d-case-calc').addEventListener('click', () => {
+        loadIntoCalc({
+          area: c.area || 100,
+          floors: 1,
+          tier: c.hasInterior && c.photoStage !== 'construction' ? 'pod_kluch' : 'standart',
+          terrace: c.hasTerrace,
+          bath2: false,
+        });
+      });
+      document.getElementById('d-case-visit').addEventListener('click', () => {
+        closeDetail();
+        openLead(
+          'Запись на просмотр стройки (после просмотра «' + c.title + '»)',
+          'Хочу посмотреть живой строящийся дом в Тверской области (ориентир: ' + c.title + ')',
+          'visit'
+        );
+      });
+
+      const priceBox = document.getElementById('d-price-box');
       const ctaBtn = document.getElementById('d-cta');
-      ctaBtn.classList.add('sheet__cta--full');
-      ctaBtn.textContent = 'Посчитать такой же дом';
+      if (c.area) {
+        const estKontur = Math.round(c.area * DATA.pricing.ratePerM2.standart);
+        priceBox.style.display = 'block';
+        ctaBtn.classList.remove('sheet__cta--full');
+        document.getElementById('d-foot-price').textContent = 'от ' + money(estKontur);
+        document.getElementById('d-foot-lbl').textContent = 'Ориентир контура ' + c.area + ' м²';
+        ctaBtn.textContent = 'Смета такого дома';
+      } else {
+        priceBox.style.display = 'none';
+        ctaBtn.classList.add('sheet__cta--full');
+        ctaBtn.textContent = 'Посчитать такой же дом';
+      }
+
       activeDetailPayload = {
         project: 'Построенный дом: ' + c.title,
-        summary: 'Расчёт аналогичного дома: ' + c.title + ' (' + c.place + ')',
+        summary: 'Расчёт аналогичного дома: ' + c.title + ' (' + c.place + (c.area ? ', ' + c.area + ' м²' : '') + ')',
         kind: 'case',
       };
       document.getElementById('detail-bg').classList.add('is-open');
@@ -1690,7 +2861,6 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
 
   /* ============================================================
      2. СМАРТ-МОСТ ДЛЯ ЯНДЕКС ДИРЕКТА (/go-max/index.html)
-     Единая светлая архитектурная тема с реальным фото дома
      ============================================================ */
   const goMaxHtml = `<!doctype html>
 <html lang="ru">
@@ -1739,7 +2909,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .facts div { padding: 10px 6px; text-align: center; }
     .facts div + div { border-left: 1px solid rgba(20,24,21,0.08); }
     .facts b { display: block; font-size: 13px; color: #141815; }
-    .facts span { display: block; font-size: 11px; color: #5C645D; margin-top: 2px; }
+    .facts span { display: block; font-size: 11px; color: #576058; margin-top: 2px; }
     .btn {
       display: flex; align-items: center; justify-content: center; width: 100%;
       min-height: 50px; padding: 12px 16px; border-radius: 12px;
@@ -1749,15 +2919,15 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .btn:active { transform: scale(0.98); }
     .btn--main { background: #193B29; color: #FFFFFF; }
     .btn--alt { background: #ECEFE9; color: #141815; border: 1px solid rgba(20,24,21,0.12); font-weight: 600; margin-bottom: 6px; }
-    .hint { font-size: 12px; color: #5C645D; text-align: center; margin: 0 0 14px; }
-    .legal { font-size: 11.5px; color: #5C645D; text-align: center; line-height: 1.45; padding-top: 12px; border-top: 1px solid rgba(20,24,21,0.08); }
+    .hint { font-size: 12px; color: #576058; text-align: center; margin: 0 0 14px; }
+    .legal { font-size: 11.5px; color: #576058; text-align: center; line-height: 1.45; padding-top: 12px; border-top: 1px solid rgba(20,24,21,0.08); }
     .legal a { color: #3F4640; }
   </style>
 </head>
 <body>
   <main class="bridge">
     <div class="bridge__media">
-      <img src="${heroPhoto}" alt="Каркасный дом Каркас Комфорт">
+      <img src="${heroClean}" alt="Каркасный дом Каркас Комфорт">
       <div class="bridge__brand">
         <img src="/assets/img/favicon.svg" alt="">
         <span>Каркас Комфорт · Тверь и МО</span>
@@ -1765,10 +2935,10 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     </div>
     <div class="bridge__body">
       <h1>Посчитайте стоимость каркасного дома</h1>
-      <p class="sub">Выберите, где удобнее открыть калькулятор сметы и 8 готовых проектов с планировками.</p>
+      <p class="sub">Выберите, где удобнее открыть калькулятор сметы и 8 готовых проектов с планировками и чертежами.</p>
       <div class="facts">
         <div><b>От 57 тыс./м²</b><span>тёплый контур</span></div>
-        <div><b>По договору</b><span>фикс. смета</span></div>
+        <div><b>5–6 этапов</b><span>оплата по работам</span></div>
         <div><b>5 лет</b><span>гарантия</span></div>
       </div>
       <a class="btn btn--main" id="btn-max" href="/max-app/">Открыть расчёт в MAX</a>
