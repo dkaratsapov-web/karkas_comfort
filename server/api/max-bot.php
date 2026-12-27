@@ -198,21 +198,14 @@ function is_staff_chat(string $chatId, array $conf, string $userId = ''): bool
     return false;
 }
 
-function client_welcome_buttons(array $conf, string $domain): array
+function client_welcome_text(string $name = ''): string
 {
-    $botUser = ltrim(trim((string) ($conf['max_bot_username'] ?? '')), '@');
-    $rows = [];
-    if ($botUser !== '') {
-        $rows[] = [[
-            'type'    => 'open_app',
-            'text'    => 'Рассчитать дом и проекты',
-            'web_app' => $botUser,
-        ]];
-    } else {
-        $rows[] = [['Рассчитать дом и проекты', null, 'https://' . $domain . '/max-app/']];
-    }
-    $rows[] = [['Построенные объекты', null, 'https://' . $domain . '/obekty/']];
-    return $rows;
+    return "🏡 Здравствуйте" . ($name !== '' ? ", $name" : '') . "! Это «Каркас Комфорт» — строим каркасные дома под ключ в Твери, Тверской и Московской областях.\n\n"
+        . "В нашем мини-приложении прямо внутри MAX вы можете:\n"
+        . "📐 рассчитать смету дома за 1 минуту\n"
+        . "📋 посмотреть 8 проектов с планировками и ценами\n"
+        . "📸 полистать фото реальных построенных домов\n\n"
+        . "👇 Нажмите синюю кнопку «Открыть» внизу экрана — или просто напишите ваш вопрос прямо сюда.";
 }
 
 /* ---------- разбор события ---------- */
@@ -255,11 +248,7 @@ switch ($type) {
         $chatId = (string) ($update['chat_id'] ?? '');
         $name   = (string) ($update['user']['first_name'] ?? $update['user']['name'] ?? '');
         chat_remember($chatId, $name, 'dialog');
-        max_send($token, ['chat_id' => $chatId],
-            "Здравствуйте" . ($name !== '' ? ", $name" : '') . "! Это «Каркас Комфорт» — строим каркасные дома в Твери, Тверской и Московской областях.\n\n"
-            . "Откройте мини-приложение кнопкой ниже: там калькулятор сметы за 5 шагов, 8 проектов с ценами и фото построенных домов. "
-            . "Либо напишите вопрос прямо сюда.",
-            client_welcome_buttons($conf, $domain));
+        max_send($token, ['chat_id' => $chatId], client_welcome_text($name));
         break;
     }
 
@@ -320,9 +309,8 @@ switch ($type) {
                     . "/chat — идентификатор этого чата\n\n"
                     . "Заявки с сайта и MAX Mini App приходят сюда с кнопками статусов.");
             } else {
-                max_send($token, ['chat_id' => $chatId],
-                    "Здравствуйте! В мини-приложении «Каркас Комфорт» можно за 1 минуту рассчитать смету каркасного дома и посмотреть 8 проектов с ценами.",
-                    client_welcome_buttons($conf, $domain));
+                $firstName = trim((string) ($msg['sender']['first_name'] ?? ''));
+                max_send($token, ['chat_id' => $chatId], client_welcome_text($firstName));
             }
             break;
         }
@@ -338,8 +326,7 @@ switch ($type) {
             if (!$isStaff) {
                 blog("заблокирована попытка /$cmd из неавторизованного чата $chatId");
                 max_send($token, ['chat_id' => $chatId],
-                    "Для расчёта дома и подбора проекта откройте мини-приложение кнопкой ниже.",
-                    client_welcome_buttons($conf, $domain));
+                    "🏡 Для расчёта дома и подбора проекта нажмите синюю кнопку «Открыть» внизу экрана 👇");
                 break;
             }
             $onlyNew = in_array($cmd, ['novye', 'новые'], true);
@@ -369,9 +356,8 @@ switch ($type) {
                     . mb_substr($text, 0, 1500));
             }
             max_send($token, ['chat_id' => $chatId],
-                "Спасибо! Записал ваш вопрос и передал специалисту — ответим в ближайшее время.\n\n"
-                . "Пока ждёте, можете рассчитать смету в мини-приложении ниже или позвонить нам: 8 (920) 171-69-69.",
-                client_welcome_buttons($conf, $domain));
+                "✅ Спасибо! Записал ваш вопрос и передал специалисту — ответим в ближайшее время.\n\n"
+                . "👇 Пока ждёте, можете рассчитать смету и посмотреть проекты в мини-приложении (кнопка «Открыть» внизу) или позвонить нам: 📞 8 (920) 171-69-69.");
             blog("вопрос из диалога $chatId ($senderNm): " . mb_substr($text, 0, 120));
         }
         break;
