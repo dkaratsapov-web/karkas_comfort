@@ -1860,6 +1860,58 @@ const feedInfo = buildDirectFeeds({
   buildDate: today,
 });
 
+/* ---------- база знаний для ИИ-консультанта MAX (/api/ai-kb.json) ---------- */
+if (!PREVIEW) {
+  const aiKb = {
+    generated: new Date().toISOString().slice(0, 10),
+    pricing: {
+      ratePerM2: pricing.ratePerM2,
+      tiers: pricing.tiers,
+      foundations: pricing.foundations,
+      extras: pricing.extras,
+      terms: pricing.terms,
+    },
+    projects: projects.map((p) => {
+      const baseP = priceOf(p);
+      const pts = (p.points || []).join('; ');
+      const pkgTxt = (p.packages || []).length
+        ? `${p.packages.length} комплектации: ${p.packages.map((k) => `${k.name} (${money(k.price)})`).join(', ')}`
+        : `${p.price ? '' : 'от '}${money(baseP)}${p.priceNote ? ` (${p.priceNote})` : ' (тёплый контур)'}`;
+      return {
+        slug: p.slug,
+        code: p.code,
+        name: p.name,
+        area: p.area,
+        size: p.size,
+        floors: p.floors,
+        bedrooms: p.bedrooms || 0,
+        terrace: Boolean(p.terrace),
+        secondLight: /второй свет|двойным светом/i.test(`${p.note || ''} ${pts} ${(p.rooms || []).map((r) => r.name).join(' ')}`),
+        barn: /барн/i.test(`${p.note || ''} ${pts}`),
+        term: termOf(p),
+        priceLabel: `${p.price && !(p.packages && p.packages.length) ? '' : 'от '}${money(baseP)}`,
+        priceSummary: pkgTxt,
+        highlights: pts,
+      };
+    }),
+    cases: cases.map((c) => ({
+      slug: c.slug,
+      title: c.title,
+      place: c.place || 'Тверская область',
+      area: c.area || null,
+      term: c.term || '',
+    })),
+    articles: articles.map((a) => ({
+      slug: a.slug,
+      title: a.h1 || a.title,
+      tag: a.tag || '',
+      summary: (a.lead || a.description || '').slice(0, 260),
+    })),
+  };
+  mkdirSync(`${OUT}/api`, { recursive: true });
+  writeFileSync(`${OUT}/api/ai-kb.json`, JSON.stringify(aiKb, null, 0), 'utf8');
+}
+
 /* ---------- MAX Mini App (/max-app/) и смарт-мост (/go-max/) ---------- */
 buildMaxApp({
   projects,

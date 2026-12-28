@@ -75,4 +75,14 @@ return [
     'metrika_counter'   => '113852042',
     'metrika_token'     => '',            // пусто = использовать direct_token
     'ads_bridge_token'  => '',            // Bearer-ключ для защищённого CLI-моста /admin/ads-bridge.php
+
+    // ИИ-консультант в MAX Mini App (/api/max-ai.php) и в чате бота MAX (max-bot.php).
+    // Ключи хранятся только на сервере в api/settings.json и никогда не коммитятся в git.
+    'ai_provider'       => 'openai',      // 'openai' (ProxyAPI / VseGPT / DeepSeek / OpenRouter), 'yandex' (YandexGPT) или 'builtin'
+    'ai_base_url'       => 'https://api.proxyapi.ru/openai/v1',
+    'ai_model'          => 'gpt-4o-mini', // или 'deepseek-chat', 'yandexgpt/latest'
+    'ai_api_key'        => '',            // если пусто — работает умная встроенная база знаний по данным сайта
+    'ai_folder_id'      => '',            // нужен только для YandexGPT (Yandex Cloud)
+    'ai_bot_auto_reply' => true,          // отвечать клиентам в личке бота MAX через ИИ-консультанта
+    'ai_system_extra'   => '',            // доп. инструкции владельца для ИИ (акции, график, акценты)
 ];

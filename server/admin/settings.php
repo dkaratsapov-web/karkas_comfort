@@ -50,6 +50,15 @@ if (post('action', 20) === 'save') {
         'crm_webhook'      => post('crm_webhook', 500),
         'crm_format'       => post('crm_format', 10) === 'form' ? 'form' : 'json',
         'rate_limit'       => max(1, min(100, (int) post('rate_limit', 5))),
+        'ai_provider'      => in_array(post('ai_provider', 20), ['openai', 'yandex', 'builtin'], true) ? post('ai_provider', 20) : 'openai',
+        'ai_base_url'      => post('ai_base_url', 240) !== '' ? post('ai_base_url', 240) : 'https://api.proxyapi.ru/openai/v1',
+        'ai_model'         => post('ai_model', 100) !== '' ? post('ai_model', 100) : 'gpt-4o-mini',
+        'ai_api_key'       => post('ai_api_key', 260) !== ''
+            ? post('ai_api_key', 260)
+            : (string) ($now['ai_api_key'] ?? ''),
+        'ai_folder_id'     => post('ai_folder_id', 100),
+        'ai_bot_auto_reply'=> post('ai_bot_auto_reply', 5) === '1',
+        'ai_system_extra'  => post('ai_system_extra', 1200),
     ];
     if ($values['to'] === '' || !filter_var(explode(',', $values['to'])[0], FILTER_VALIDATE_EMAIL)) {
         $error = 'Укажите рабочий адрес почты (несколько — через запятую).';
@@ -72,7 +81,22 @@ if (post('action', 20) === 'save') {
    и даёт выбрать, а опрос событий остаётся запасным путём. */
 $maxWho  = '';
 $maxHook = '';
+$aiTest  = '';
 $action  = post('action', 20);
+
+if ($action === 'aitest') {
+    require_once API_DIR . '/ai-consultant.php';
+    $r = ai_consultant_reply($now, [['role' => 'user', 'content' => 'Сколько стоит каркасный дом 100 м2 под ключ и какие есть проекты?']]);
+    if (!empty($r['ok'])) {
+        $modeLbl = ($r['mode'] ?? '') === 'llm' ? ('нейросеть ' . ($r['provider'] ?? '')) : 'встроенная база знаний';
+        $aiTest = 'ИИ-консультант работает (' . $modeLbl . '). Ответ: «' . mb_substr((string) ($r['reply'] ?? ''), 0, 220) . '…»';
+        if (!empty($r['llm_err'])) {
+            $aiTest .= ' (ошибка облачного API: ' . mb_substr((string) $r['llm_err'], 0, 140) . ')';
+        }
+    } else {
+        $aiTest = 'Ошибка ИИ-консультанта: ' . (string) ($r['error'] ?? 'неизвестная');
+    }
+}
 
 /* Последняя записанная причина, по которой не ушло письмо. */
 function lead_mail_error(): string
@@ -331,6 +355,24 @@ echo '<label>Формат<select name="crm_format">'
     . '<option value="form"' . ($fmt === 'form' ? ' selected' : '') . '>Обычная форма — вебхуки amoCRM и Битрикс24</option>'
     . '</select></label>';
 
+echo '<h2>ИИ-консультант (MAX Mini App и бот MAX)</h2>';
+echo '<p class="muted">Консультант отвечает клиентам по реальным проектам, сметам и 40 статьям сайта. Пока API-ключ пустой — работает встроенная инженерная база знаний. Для живого диалога рекомендуем <b>ProxyAPI.ru</b> или <b>VseGPT.ru</b> (модель <code>gpt-4o-mini</code> или <code>deepseek-chat</code>, оплата в рублях, ~0,15 ₽ за диалог) либо <b>YandexGPT</b> (100 % серверы в РФ).</p>';
+$aiProv = (string) ($now['ai_provider'] ?? 'openai');
+echo '<label>Провайдер ИИ<select name="ai_provider">'
+    . '<option value="openai"' . ($aiProv === 'openai' ? ' selected' : '') . '>OpenAI-совместимый (ProxyAPI / VseGPT / DeepSeek / OpenRouter)</option>'
+    . '<option value="yandex"' . ($aiProv === 'yandex' ? ' selected' : '') . '>YandexGPT (Yandex Cloud, 100 % РФ / 152-ФЗ)</option>'
+    . '<option value="builtin"' . ($aiProv === 'builtin' ? ' selected' : '') . '>Только встроенная база знаний (без нейросети)</option>'
+    . '</select></label>';
+echo '<label>Адрес API (Base URL)<input name="ai_base_url" value="' . h((string) ($now['ai_base_url'] ?? 'https://api.proxyapi.ru/openai/v1')) . '" placeholder="https://api.proxyapi.ru/openai/v1"><small>Для VseGPT: https://api.vsegpt.ru/v1 · для DeepSeek: https://api.deepseek.com/v1 · для YandexGPT не используется.</small></label>';
+echo '<label>Модель<input name="ai_model" value="' . h((string) ($now['ai_model'] ?? 'gpt-4o-mini')) . '" placeholder="gpt-4o-mini"><small>Примеры: gpt-4o-mini, deepseek-chat, qwen-2.5-72b-instruct, для YandexGPT — yandexgpt/latest.</small></label>';
+echo '<label>API-ключ ИИ<input type="password" name="ai_api_key" value="" autocomplete="new-password" placeholder="'
+    . (($now['ai_api_key'] ?? '') !== '' ? 'сохранён — впишите новый, чтобы заменить' : 'ключ от ProxyAPI / VseGPT / Yandex Cloud')
+    . '"><small>Ключ не показывается. Пустое поле оставит прежний.</small></label>';
+echo '<label>Folder ID (только для YandexGPT)<input name="ai_folder_id" value="' . h((string) ($now['ai_folder_id'] ?? '')) . '" autocomplete="off" placeholder="b1g..."></label>';
+$aiAuto = !array_key_exists('ai_bot_auto_reply', $now) || !empty($now['ai_bot_auto_reply']);
+echo '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;"><input type="checkbox" name="ai_bot_auto_reply" value="1"' . ($aiAuto ? ' checked' : '') . ' style="width:auto;"><span>Отвечать ИИ-консультантом прямо в личке бота MAX (вопрос и ответ дублируются в рабочий чат менеджеров)</span></label>';
+echo '<label>Дополнительные указания для ИИ<textarea name="ai_system_extra" rows="3" placeholder="Например: в январе действует запись на просмотр дома в Гришкино по субботам">' . h((string) ($now['ai_system_extra'] ?? '')) . '</textarea></label>';
+
 echo '<h2>Защита от спама</h2>';
 echo '<label>Сколько заявок принимать с одного адреса за час<input type="number" name="rate_limit" min="1" max="100" value="' . h((string) ($now['rate_limit'] ?? 5)) . '"></label>';
 
@@ -343,6 +385,12 @@ echo '<h2>Бот MAX</h2><p class="muted">Бот в групповом чате 
 echo '<button class="btn btn--ghost" type="submit" name="action" value="maxhook">Подключить бота</button> ';
 echo '<button class="btn btn--ghost" type="submit" name="action" value="maxwho">Обновить список чатов</button> ';
 echo '<button class="btn btn--ghost" type="submit" name="action" value="maxoff">Отключить</button>';
+echo '</form>';
+
+if ($aiTest) echo '<p class="flash">' . h($aiTest) . '</p>';
+echo '<form method="post" class="card card--narrow">' . csrf_field();
+echo '<h2>Проверка ИИ-консультанта</h2><p class="muted">Отправит тестовый вопрос про стоимость дома 100 м² и покажет, сработал ли облачный API или встроенная база знаний.</p>';
+echo '<button class="btn btn--ghost" type="submit" name="action" value="aitest">Проверить ИИ-консультанта</button>';
 echo '</form>';
 
 echo '<form method="post" class="card card--narrow">' . csrf_field() . '<input type="hidden" name="action" value="test">';

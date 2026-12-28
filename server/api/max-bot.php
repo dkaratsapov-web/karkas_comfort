@@ -27,6 +27,7 @@ ini_set('error_log', __DIR__ . '/admin-error.log');
 
 require __DIR__ . '/max.php';
 require __DIR__ . '/max-card.php';
+require_once __DIR__ . '/ai-consultant.php';
 
 const CHATS_FILE  = __DIR__ . '/max-chats.json';
 const STATE_FILE  = __DIR__ . '/leads-state.json';
@@ -205,7 +206,8 @@ function client_welcome_text(string $name = ''): string
         . "📋 В нашем мини-приложении прямо внутри MAX вы можете:\n"
         . "- рассчитать смету дома за 1 минуту;\n"
         . "- посмотреть проекты с планировками и ценами;\n"
-        . "- полистать фото реальных построенных домов\n\n"
+        . "- полистать фото реальных построенных домов;\n"
+        . "- пообщаться с ИИ-консультантом по сметам, пирогу стен и подбору проекта\n\n"
         . "👇 Нажмите синюю кнопку «Открыть» внизу экрана — или просто напишите ваш вопрос прямо сюда.";
 }
 
@@ -344,22 +346,43 @@ switch ($type) {
             break;
         }
 
-        /* Клиентское сообщение в личку — пересылаем вопрос в рабочий чат менеджеров
-           и отвечаем клиенту с кнопкой мини-приложения. */
+        /* Клиентское сообщение в личку — отвечаем через ИИ-консультанта (нейросеть или
+           встроенная база знаний сайта) и дублируем вопрос + ответ в рабочий чат менеджеров. */
         if ($kind === 'dialog' && !$isStaff) {
+            $autoAi = !array_key_exists('ai_bot_auto_reply', $conf) || !empty($conf['ai_bot_auto_reply']);
+            $aiAnswer = '';
+            $aiMode = '';
+            if ($autoAi) {
+                $aiRes = ai_consultant_reply($conf, [['role' => 'user', 'content' => $text]], ['user_name' => $senderNm]);
+                if (!empty($aiRes['ok']) && !empty($aiRes['reply'])) {
+                    $aiAnswer = trim((string) $aiRes['reply']);
+                    $aiMode = (string) ($aiRes['mode'] ?? 'kb');
+                }
+            }
+
             $staffTo = !empty($conf['max_chat_id'])
                 ? ['chat_id' => (string) $conf['max_chat_id']]
                 : (!empty($conf['max_user_id']) ? ['user_id' => (string) $conf['max_user_id']] : null);
             if ($staffTo !== null) {
-                max_send($token, $staffTo,
-                    "Вопрос от клиента в боте MAX\n"
+                $staffMsg = "💬 Вопрос от клиента в боте MAX\n"
                     . "От: $senderNm" . ($senderId !== '' ? " (user_id: $senderId)" : '') . "\n\n"
-                    . mb_substr($text, 0, 1500));
+                    . "Вопрос:\n" . mb_substr($text, 0, 1200);
+                if ($aiAnswer !== '') {
+                    $staffMsg .= "\n\n🤖 ИИ-консультант (" . ($aiMode === 'llm' ? 'нейросеть' : 'база знаний') . ") ответил:\n"
+                        . mb_substr($aiAnswer, 0, 800);
+                }
+                max_send($token, $staffTo, $staffMsg);
             }
-            max_send($token, ['chat_id' => $chatId],
-                "✅ Спасибо! Записал ваш вопрос и передал специалисту — ответим в ближайшее время.\n\n"
-                . "👇 Пока ждёте, можете рассчитать смету и посмотреть проекты в мини-приложении (кнопка «Открыть» внизу) или позвонить нам: 📞 8 (920) 171-69-69.");
-            blog("вопрос из диалога $chatId ($senderNm): " . mb_substr($text, 0, 120));
+
+            if ($aiAnswer !== '') {
+                max_send($token, ['chat_id' => $chatId],
+                    $aiAnswer . "\n\n👇 Подобрать проект, посчитать смету или открыть полный чат с ИИ-гидом можно по синей кнопке «Открыть» внизу экрана.");
+            } else {
+                max_send($token, ['chat_id' => $chatId],
+                    "✅ Спасибо! Записал ваш вопрос и передал специалисту — ответим в ближайшее время.\n\n"
+                    . "👇 Пока ждёте, можете рассчитать смету и посмотреть проекты в мини-приложении (кнопка «Открыть» внизу) или позвонить нам: 📞 8 (920) 171-69-69.");
+            }
+            blog("вопрос из диалога $chatId ($senderNm, ai=$aiMode): " . mb_substr($text, 0, 120));
         }
         break;
     }

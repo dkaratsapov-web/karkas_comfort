@@ -1243,13 +1243,115 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--sh-float);
       padding: 5px;
     }
-    .tabbar__in { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .tabbar__in { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
     .tab {
       min-height: 52px; border: 0; background: transparent; border-radius: 17px;
       color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer;
+      gap: 3px; font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 0 2px;
       transition: background 180ms var(--ease), color 180ms var(--ease), transform 140ms var(--ease);
     }
+
+    /* ===== ЭКРАН 5: ИИ-КОНСУЛЬТАНТ ===== */
+    #scr-ai { padding-bottom: 84px; }
+    .ai-banner {
+      width: 100%; margin: -8px 0 20px; padding: 13px 15px; border-radius: 16px;
+      border: 1px solid rgba(25, 59, 41, 0.16); background: var(--surface);
+      box-shadow: var(--sh-card); display: flex; align-items: center; gap: 12px;
+      text-align: left; cursor: pointer; transition: transform 150ms var(--ease);
+    }
+    .ai-banner:active { transform: scale(0.985); }
+    .ai-banner__ico {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      background: var(--brand); color: #FFFFFF;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ai-banner__ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .ai-banner__txt { flex: 1; min-width: 0; }
+    .ai-banner__title { display: block; font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+    .ai-banner__sub { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ai-banner__arr { width: 18px; height: 18px; stroke: var(--brand); fill: none; stroke-width: 2; flex-shrink: 0; }
+
+    .ai-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .ai-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; color: var(--muted); margin-top: 3px;
+    }
+    .ai-status::before {
+      content: ''; width: 7px; height: 7px; border-radius: 50%; background: #2D9D5B; flex-shrink: 0;
+    }
+    .ai-clear {
+      min-height: 36px; padding: 0 12px; border-radius: var(--r-pill);
+      border: 1px solid var(--line-strong); background: var(--surface);
+      color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+    }
+    .ai-prompts {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px;
+    }
+    .ai-chip {
+      min-height: 36px; padding: 7px 12px; border-radius: 12px;
+      border: 1px solid rgba(25, 59, 41, 0.16); background: var(--surface);
+      color: var(--ink-2); font-size: 12.5px; font-weight: 600; text-align: left; cursor: pointer;
+      transition: background 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .ai-chip:active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+
+    .ai-log { display: grid; gap: 10px; }
+    .ai-msg { display: flex; flex-direction: column; gap: 6px; max-width: 92%; }
+    .ai-msg--user { align-self: end; justify-self: end; align-items: flex-end; }
+    .ai-msg--bot { align-self: start; justify-self: start; align-items: flex-start; }
+    .ai-bubble {
+      padding: 11px 14px; border-radius: 16px; font-size: 14px; line-height: 1.46;
+      white-space: pre-line; word-break: break-word;
+    }
+    .ai-msg--bot .ai-bubble {
+      background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+      border-bottom-left-radius: 6px; box-shadow: var(--sh-card);
+    }
+    .ai-msg--user .ai-bubble {
+      background: var(--brand); color: #FFFFFF; border-bottom-right-radius: 6px;
+    }
+    .ai-attach { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ai-proj-pill {
+      min-height: 36px; padding: 6px 11px; border-radius: 11px;
+      border: 1px solid rgba(25, 59, 41, 0.22); background: var(--brand-soft);
+      color: var(--brand); font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .ai-act-pill {
+      min-height: 36px; padding: 6px 11px; border-radius: 11px;
+      border: 1px solid var(--line-strong); background: var(--surface);
+      color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+
+    .ai-dock {
+      position: fixed; left: 12px; right: 12px;
+      bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px);
+      max-width: 536px; margin: 0 auto; z-index: 35;
+      background: var(--glass); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(25, 59, 41, 0.16); border-radius: 18px; box-shadow: var(--sh-float);
+      padding: 6px 6px 6px 12px;
+      display: flex; align-items: center; gap: 8px;
+      opacity: 0; transform: translateY(16px); pointer-events: none;
+      transition: opacity 220ms var(--ease), transform 260ms var(--ease);
+    }
+    .ai-dock.is-visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .ai-dock input {
+      flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent;
+      font-size: 16px; color: var(--ink); outline: none; padding: 4px 0;
+    }
+    .ai-dock__send {
+      width: 44px; height: 44px; border-radius: 13px; border: 0; flex-shrink: 0;
+      background: var(--brand); color: #FFFFFF; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 140ms var(--ease), opacity 140ms var(--ease);
+    }
+    .ai-dock__send:active { transform: scale(0.94); }
+    .ai-dock__send:disabled { opacity: 0.55; }
+    .ai-dock__send svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; }
     .tab:active { transform: scale(0.95); }
     .tab svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .tab.is-on { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
@@ -1314,6 +1416,17 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
         <div class="facts__cell"><span class="facts__val">5–6 этапов</span><span class="facts__lbl">оплата по работам</span></div>
         <div class="facts__cell"><span class="facts__val">В чат MAX</span><span class="facts__lbl">готовая смета</span></div>
       </div>
+
+      <button type="button" class="ai-banner" data-go="ai">
+        <span class="ai-banner__ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.8L19 9.5l-4.2 3.1 1.4 5L12 14.8 7.8 17.6l1.4-5L5 9.5l5.1-1.7z"/></svg>
+        </span>
+        <span class="ai-banner__txt">
+          <span class="ai-banner__title">ИИ-консультант по домам и сметам</span>
+          <span class="ai-banner__sub">Подберёт проект, посчитает этапы и объяснит пирог стен</span>
+        </span>
+        <svg class="ai-banner__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </button>
 
       <div class="sec-hdr">
         <h2>Готовые проекты</h2>
@@ -1428,6 +1541,26 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       <div class="card-list" id="cases-list"></div>
     </section>
 
+    <!-- ЭКРАН 5: ИИ-КОНСУЛЬТАНТ -->
+    <section class="screen" id="scr-ai">
+      <div class="ai-hdr">
+        <div>
+          <h1>ИИ-консультант</h1>
+          <div class="ai-status">Инженер-гид · 8 проектов, 11 объектов и реальные сметы</div>
+        </div>
+        <button type="button" class="ai-clear" id="ai-clear">Сбросить</button>
+      </div>
+      <div class="ai-prompts" id="ai-prompts">
+        <button type="button" class="ai-chip" data-q="Сколько стоит каркасный дом 100 м² под ключ?">Сколько стоит дом 100 м²?</button>
+        <button type="button" class="ai-chip" data-q="Подбери проект на 3 спальни с террасой до 8 млн">Подбери на 3 спальни до 8 млн</button>
+        <button type="button" class="ai-chip" data-q="Какой пирог стен и пола для зимы в Тверской области?">Пирог стен и пола для зимы</button>
+        <button type="button" class="ai-chip" data-q="Как проходит оплата по этапам и эскроу ДОМ.РФ?">Этапы оплаты и эскроу</button>
+        <button type="button" class="ai-chip" data-q="Чем ваш каркасный дом лучше модульного дома из цеха?">Каркасник vs модульный дом</button>
+        <button type="button" class="ai-chip" data-q="Как записаться на просмотр живой стройки в выходные?">Посмотреть стройку в выходные</button>
+      </div>
+      <div class="ai-log" id="ai-log" aria-live="polite"></div>
+    </section>
+
     <div class="legal">
       ООО «Каркас Комфорт» · ИНН 6950240202 · ОГРН 1206900005894<br>
       <a href="/politika/" target="_blank" rel="noopener">Политика ПДн</a> ·
@@ -1443,6 +1576,14 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     </button>
     <button type="button" class="calc-dock__cta" id="c-send">Получить смету</button>
   </div>
+
+  <!-- ЛИПКАЯ ПАНЕЛЬ ВВОДА ВОПРОСА ИИ-КОНСУЛЬТАНТУ -->
+  <form class="ai-dock" id="ai-dock" novalidate>
+    <input type="text" id="ai-input" placeholder="Спросите про цену, проект, фундамент…" autocomplete="off" maxlength="600">
+    <button type="submit" class="ai-dock__send" id="ai-send" aria-label="Отправить вопрос">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </button>
+  </form>
 
   <!-- ШТОРКА АРХИТЕКТУРНОГО ДОСЬЕ ПРОЕКТА / ОБЪЕКТА -->
   <div class="sheet-bg" id="detail-bg" aria-hidden="true">
@@ -1568,6 +1709,10 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       <button type="button" class="tab" data-go="calc">
         <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="13" x2="10" y2="13"/><line x1="14" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="10" y2="17"/><line x1="14" y1="17" x2="16" y2="17"/></svg>
         <span>Расчёт</span>
+      </button>
+      <button type="button" class="tab" data-go="ai">
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.8L19 9.5l-4.2 3.1 1.4 5L12 14.8 7.8 17.6l1.4-5L5 9.5l5.1-1.7z"/></svg>
+        <span>ИИ-гид</span>
       </button>
       <button type="button" class="tab" data-go="projects">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>
@@ -1717,12 +1862,14 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     /* ---------- Навигация и состояние липкой плашки ---------- */
     let currentTab = 'home';
     const calcDock = document.getElementById('calc-dock');
+    const aiDock = document.getElementById('ai-dock');
     function syncChrome() {
       const sheetOpen = document.getElementById('detail-bg').classList.contains('is-open')
         || document.getElementById('lead-bg').classList.contains('is-open')
         || document.getElementById('zoom-bg').classList.contains('is-open');
       document.body.classList.toggle('sheet-open', sheetOpen);
       calcDock.classList.toggle('is-visible', currentTab === 'calc' && !sheetOpen);
+      aiDock.classList.toggle('is-visible', currentTab === 'ai' && !sheetOpen);
       try {
         if (isMaxEnv && WA && WA.BackButton) {
           safePromise((currentTab !== 'home' || sheetOpen) ? WA.BackButton.show() : WA.BackButton.hide());
@@ -3053,6 +3200,178 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
         btn.disabled = false;
         btn.textContent = prevTxt;
       }
+    });
+
+    /* ---------- Экран 5: ИИ-консультант (/api/max-ai.php + локальный резерв) ---------- */
+    const aiLogEl = document.getElementById('ai-log');
+    const aiInputEl = document.getElementById('ai-input');
+    const aiSendBtn = document.getElementById('ai-send');
+    let aiHistory = [];
+    let aiBusy = false;
+
+    const aiWelcomeMsg = {
+      role: 'assistant',
+      content: 'Здравствуйте! Я ИИ-инженер «Каркас Комфорт». Помогу рассчитать бюджет под вашу площадь, подобрать проект из 8 готовых планировок, объяснить пирог стен/пола или условия эскроу ДОМ.РФ.\\n\\nВыберите быстрый вопрос выше или напишите свой — отвечу с реальными цифрами.',
+      projects: [],
+      actions: [],
+    };
+
+    try {
+      const savedAi = JSON.parse(sessionStorage.getItem('kk_ai_hist') || '[]');
+      if (Array.isArray(savedAi) && savedAi.length) aiHistory = savedAi.slice(-14);
+    } catch (_) {}
+
+    function saveAiHistory() {
+      try { sessionStorage.setItem('kk_ai_hist', JSON.stringify(aiHistory.slice(-14))); } catch (_) {}
+    }
+
+    function localAiFallback(q) {
+      const low = q.toLowerCase().replace(/ё/g, 'е');
+      const m = low.match(/\\b(5\\d|6\\d|7\\d|8\\d|9\\d|1\\d\\d|2\\d\\d)\\s*(м2|м²|кв|квадрат)/);
+      if (m) {
+        const area = Number(m[1]);
+        const r = DATA.pricing.ratePerM2;
+        const near = DATA.projects.slice().sort((a, b) => Math.abs(a.area - area) - Math.abs(b.area - area)).slice(0, 2);
+        return {
+          reply: 'Ориентир по стоимости дома ' + area + ' м²:\\n'
+            + '• Тёплый контур: от ' + money(area * r.standart) + '\\n'
+            + '• Вайт бокс (с сетями): от ' + money(area * r.komfort) + '\\n'
+            + '• Под ключ с отделкой: от ' + money(area * r.pod_kluch) + '\\n\\n'
+            + 'Оплата поэтапная (5–6 траншей), гарантия 5 лет. Подобрал ближайшие проекты ниже.',
+          projects: near.map((p) => ({ slug: p.slug, name: p.name, area: p.area, price: money(projBasePrice(p)) })),
+          actions: [{ type: 'calc', label: 'Открыть ' + area + ' м² в калькуляторе', area }, { type: 'lead', label: 'Запросить точную смету' }],
+        };
+      }
+      if (/пирог|утепл|стен|зим|стяжк|пол/.test(low)) {
+        return {
+          reply: 'Конструктив ПМЖ для Тверской области:\\n• Каркас: сухая доска 45×145 мм (стены) и 45×195 мм (перекрытия и стропила).\\n• Утепление: 145–150 мм стены, 195–200 мм пол и кровля.\\n• Пол: фанера 20 мм + ЭППС 30 мм + ЦП-стяжка 70 мм + сетка от грызунов 6×6.',
+          projects: DATA.projects.filter((p) => p.slug === 'grishkino' || p.slug === 'olbovo').map((p) => ({ slug: p.slug, name: p.name, area: p.area, price: money(projBasePrice(p)) })),
+          actions: [{ type: 'visit', label: 'Посмотреть узлы на стройке' }],
+        };
+      }
+      if (/эскроу|этап|оплат|ипотек/.test(low)) {
+        return {
+          reply: 'Работаем по договору с ООО «Каркас Комфорт» без предоплаты за весь дом: оплата делится на 5–6 этапов (фундамент 10–16 %, каркас, кровля, контур, сети, отделка). Есть аккредитация строим.дом.рф (ID 4155, эскроу Банк ДОМ.РФ) и Домклик.',
+          projects: [],
+          actions: [{ type: 'calc', label: 'Посмотреть этапы в калькуляторе' }, { type: 'lead', label: 'Консультация по эскроу' }],
+        };
+      }
+      const picked = DATA.projects.filter((p) => p.bedrooms >= 3).slice(0, 3);
+      return {
+        reply: 'Подобрал популярные проекты с 3 спальнями (полные планировки, комнаты и разбивка этапов внутри):\\n'
+          + picked.map((p) => '• «' + p.name + '» (' + p.area + ' м²) — ' + money(projBasePrice(p))).join('\\n'),
+        projects: picked.map((p) => ({ slug: p.slug, name: p.name, area: p.area, price: money(projBasePrice(p)) })),
+        actions: [{ type: 'calc', label: 'Открыть калькулятор' }, { type: 'lead', label: 'Получить смету' }],
+      };
+    }
+
+    function renderAiLog() {
+      const list = [aiWelcomeMsg, ...aiHistory];
+      aiLogEl.innerHTML = '';
+      list.forEach((m) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'ai-msg ' + (m.role === 'user' ? 'ai-msg--user' : 'ai-msg--bot');
+        const bub = document.createElement('div');
+        bub.className = 'ai-bubble';
+        bub.textContent = m.content;
+        wrap.appendChild(bub);
+
+        if (m.role === 'assistant' && ((m.projects && m.projects.length) || (m.actions && m.actions.length))) {
+          const att = document.createElement('div');
+          att.className = 'ai-attach';
+          (m.projects || []).forEach((pr) => {
+            const fullP = DATA.projects.find((x) => x.slug === pr.slug);
+            if (!fullP) return;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ai-proj-pill';
+            b.textContent = '🏡 ' + fullP.name + ' · ' + String(fullP.area).replace('.', ',') + ' м² →';
+            b.addEventListener('click', () => openProject(fullP, 'viz'));
+            att.appendChild(b);
+          });
+          (m.actions || []).forEach((act) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ai-act-pill';
+            b.textContent = act.label || 'Открыть';
+            b.addEventListener('click', () => {
+              if (act.type === 'calc') {
+                loadIntoCalc({ area: act.area || calcState.area, floors: 1, tier: 'komfort', terrace: true, bath2: false });
+              } else if (act.type === 'visit') {
+                openLead('Запись на просмотр стройки (из ИИ-консультанта)', 'Запрос просмотра живой стройки в выходные после диалога с ИИ-консультантом', 'visit');
+              } else if (act.type === 'dm') {
+                const dmLink = document.querySelector('[data-max-dm]');
+                if (dmLink) dmLink.click();
+              } else {
+                const lastQ = aiHistory.filter((x) => x.role === 'user').slice(-2).map((x) => x.content).join(' | ');
+                openLead('Заявка из ИИ-консультанта MAX', 'Вопросы клиента в ИИ-чате: ' + (lastQ || 'подбор проекта и смета'), 'calc');
+              }
+            });
+            att.appendChild(b);
+          });
+          wrap.appendChild(att);
+        }
+        aiLogEl.appendChild(wrap);
+      });
+    }
+    renderAiLog();
+
+    async function sendAiQuestion(rawText) {
+      const q = String(rawText || '').trim();
+      if (!q || aiBusy) return;
+      aiBusy = true;
+      aiSendBtn.disabled = true;
+      aiInputEl.value = '';
+      haptic('light');
+      reachGoal('maxapp_ai_ask', { len: q.length });
+
+      aiHistory.push({ role: 'user', content: q });
+      aiHistory.push({ role: 'assistant', content: 'Секунду, сверяю проекты и сметы…', projects: [], actions: [] });
+      renderAiLog();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+
+      const apiMsgs = aiHistory.slice(0, -1).slice(-10).map((m) => ({ role: m.role, content: m.content }));
+      let answer = null;
+      try {
+        const res = await fetch('/api/max-ai.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: apiMsgs,
+            user_name: (maxUser && maxUser.first_name) || '',
+            max_init_data: (WA && WA.initData) || '',
+          }),
+        });
+        const j = await res.json().catch(() => null);
+        if (res.ok && j && j.ok && j.reply) answer = j;
+      } catch (_) {}
+
+      if (!answer) answer = localAiFallback(q);
+      aiHistory[aiHistory.length - 1] = {
+        role: 'assistant',
+        content: answer.reply,
+        projects: answer.projects || [],
+        actions: answer.actions || [],
+      };
+      saveAiHistory();
+      renderAiLog();
+      aiBusy = false;
+      aiSendBtn.disabled = false;
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    document.getElementById('ai-dock').addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendAiQuestion(aiInputEl.value);
+    });
+    document.querySelectorAll('#ai-prompts .ai-chip').forEach((btn) => {
+      btn.addEventListener('click', () => sendAiQuestion(btn.dataset.q || btn.textContent));
+    });
+    document.getElementById('ai-clear').addEventListener('click', () => {
+      haptic('light');
+      aiHistory = [];
+      saveAiHistory();
+      renderAiLog();
     });
   </script>
 </body>

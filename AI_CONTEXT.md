@@ -3,10 +3,10 @@
 > Единый файл передачи контекста между ИИ (Antigravity, Claude Code, Codex, Cursor, Gemini).
 > **Обязательное правило:** начинай каждую сессию с чтения этого файла и обновляй его в конце каждой значимой задачи перед коммитом.
 
-- **Обновлено:** 2026-12-28 (ИИ: Antigravity)
+- **Обновлено:** 2026-12-29 (ИИ: Antigravity)
 - **Репозиторий / ветка по умолчанию:** `dkaratsapov-web/karkas_comfort` / `claude/karkas-comfort-redesign-0zy3xi`
 - **Прочие ветки:** `claude/site-analysis-redesign-tfso59`, `assets/object-02-kurovo-photos`
-- **Последний зафиксированный коммит на GitHub:** `eeb5597` (2026-12-28) — конкурентный анализ v2 на 28 компаний (в текущем коммите — план точек роста и медиаплан 2027 `docs/growth-plan-2027-karkas.{pdf,md}`)
+- **Последний зафиксированный коммит на GitHub:** `d7d3448` (2026-12-29) — план точек роста и медиаплан 2027 (в текущем коммите — ИИ-консультант в MAX Mini App, автоответ бота MAX и настройки ИИ в админке)
 - **Боевой сайт:** https://каркаскомфорт.рф/ (`xn--80aa2abbmnbmggrx.xn--p1ai`) — статический сайт строительной компании (каркасные дома под ключ: Тверь, Тверская и Московская области)
 
 ## 1. Карта проекта и документация
@@ -47,6 +47,12 @@
 - **Секреты и состояние сервера:** не коммитить и не затирать при деплое `api/config.php`, `api/admin-users.json`, `api/settings.json`, `api/leads.jsonl`, `api/leads-state.json`, `api/leads.csv`.
 
 ## 4. Последние изменения (сверху — свежие)
+- **2026-12-29 (Antigravity, ИИ-консультант в MAX Mini App, автоответ бота MAX и настройки ИИ в админке):**
+  - В MAX Mini App (`tools/max-app/build-max-app.mjs`) добавлен отдельный 5-й раздел **«ИИ-гид»** (`#scr-ai`), входной баннер на Главной, 6 быстрых вопросов-чипов, лента диалога с кликабельными карточками проектов (`openProject`) и кнопками действий (`calc`, `visit`, `dm`, `lead`), фиксированный док ввода (`#ai-dock`) и локальный оффлайн-резерв. Проверен в Playwright Chromium (`390×844` и `360×780`, 0 JS-ошибок, 0 переполнений).
+  - В `tools/build.mjs` добавлена автогенерация серверной базы знаний `dist/api/ai-kb.json` из актуальных `projects.json`, `cases.json`, `pricing.json` и 40 статей `articles.json`.
+  - Создан серверный RAG + LLM движок `server/api/ai-consultant.php` и HTTP-эндпоинт `server/api/max-ai.php` (с rate-limit 40 req/ч): поддерживает любой OpenAI-совместимый провайдер (ProxyAPI.ru / VseGPT.ru / DeepSeek / OpenRouter), YandexGPT (`Yandex Cloud Foundation Models`) и встроенный инженерный движок по `ai-kb.json` без API-ключа.
+  - В `server/api/max-bot.php` подключён автоответ ИИ-консультанта в личных сообщениях бота MAX (клиент получает ответ сразу, а в рабочий чат менеджеров улетают и вопрос, и ответ ИИ).
+  - В `server/admin/settings.php` и `server/api/config.php` добавлена секция настройки ИИ-консультанта (провайдер, Base URL, модель, API-ключ, Folder ID, тумблер автоответа, доп. инструкции и кнопка «Проверить ИИ-консультанта»).
 - **2026-12-22 (Antigravity, Яндекс API в админке + полная база контекстолога и семантика):**
   - В админке `каркаскомфорт.рф/admin/` добавлен раздел **«Яндекс API»** (`server/admin/yandex.php`, меню в `server/admin/_boot.php`, дефолты в `server/api/config.php`, документация в `docs/adminka.md`): поля для Яндекс Директ API v5/v501 (`direct_token`, `direct_login`, режим песочницы), Яндекс Вордстат API (прямой `api.wordstat.yandex.net` или Yandex Cloud Search API v2, регионы `14, 10819, 1`), Яндекс Метрика API (`113852042`, `metrika_token`), живая кнопка «Проверить все подключения» и генератор Bearer-ключа для защищённого моста `server/admin/ads-bridge.php` (с аппаратной блокировкой `resume`/`moderate`/`delete`/`unarchive`).
   - В плагине `karkas-comfort` (v1.2.0) развёрнуты 2 профильных агента (`kk-direktolog`, `kk-semantik`) и 2 скилла (`kk-yandex-direct`, `kk-wordstat-semantics`), обновлены `plugin.json` и `rules/AGENTS.md`.
