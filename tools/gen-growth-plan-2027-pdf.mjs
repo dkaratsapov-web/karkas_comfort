@@ -240,16 +240,16 @@ const html = `<!doctype html>
 
   <div class="g3">
     <div class="card card--dark" style="padding:20px 24px;">
-      <div class="big-n">165 – 240 тыс.</div>
+      <div class="big-n">150 – 220 тыс.</div>
       <div class="big-l">бюджет в месяц (старт янв–фев → сезон мар–июн)</div>
     </div>
     <div class="card card--dark" style="padding:20px 24px;">
-      <div class="big-n">70 – 125</div>
+      <div class="big-n">65 – 118</div>
       <div class="big-l">целевых заявок в месяц со всех 5 точек роста</div>
     </div>
     <div class="card card--dark" style="padding:20px 24px;">
       <div class="big-n">2 – 3 договора</div>
-      <div class="big-l">в месяц (доля рекламы всего 1,1–1,6 % от выручки)</div>
+      <div class="big-l">в месяц (доля рекламы всего 1,0–1,5 % от выручки)</div>
     </div>
   </div>
 </section>
@@ -258,24 +258,24 @@ const html = `<!doctype html>
 ${channelSlide({
   num: 2,
   tag: 'Точка роста №1 · Авито',
-  title: 'Перезапуск Авито Рекламы (Avito Ads) + витрина Авито Про',
+  title: 'Перезапуск Авито Рекламы (Avito Ads)',
   subtitle: 'Забираем горячий спрос Твери и МО, используя наш уникальный пиксель Авито (единственные из 28 СК)',
   actions: [
     '<strong>Правильная посадка:</strong> переводим трафик с 1 дорогого дома (8,2 млн) на широкое объявление «Строительство каркасных домов от 57 000 ₽/м²» и расчёт.',
     '<strong>Ретаргетинг по нашему пикселю (5460529):</strong> догоняем посетителей <code>каркаскомфорт.рф</code> прямо внутри ленты Авито.',
     '<strong>Перехват смежных аудиторий:</strong> показываемся тем, кто ищет участки ИЖС, септики, скважины и фундаменты в Тверской области.',
-    '<strong>Защита от слива:</strong> равномерный показ, частота 3–4 раза/нед, витрина Авито Про до 18–24 карточек в стиле «Чертёж».'
+    '<strong>Защита от слива:</strong> равномерный показ, ограничение частоты 3–4 раза/нед на человека, фильтр чека и 4 формата креативов «Чертёж».'
   ],
   edge: 'Козырь: у 0 из 28 конкурентов в Твери нет пикселя Авито — наш подтверждённый факт уже 1 376 ₽ за лид.',
   budgetTitle: 'Бюджет канала в месяц',
-  budgetMain: '50 – 70 тыс. ₽',
+  budgetMain: '35 – 50 тыс. ₽',
   budgetBreakdown: [
     ['Авито Реклама (ads.avito.ru)', '35 – 50 тыс. ₽'],
-    ['Авито Про (витрина 18–24 шт.)', '15 – 20 тыс. ₽'],
-    ['Креативы «Чертёж» (генератор)', '0 ₽ (свои)']
+    ['Креативы «Чертёж» (генератор)', '0 ₽ (свои)'],
+    ['Счётчик Авито (5460529)', '0 ₽ (установлен)']
   ],
-  kpiLeads: '25 – 42',
-  kpiCpl: '1 200 – 2 200 ₽',
+  kpiLeads: '20 – 35',
+  kpiCpl: '1 200 – 2 000 ₽',
   kpiExtra: 'Быстрый канал: первые целевые звонки и чаты идут уже на <strong>3–5 день</strong> после перезапуска.'
 })}
 
@@ -398,8 +398,8 @@ ${channelSlide({
       </thead>
       <tbody>
         <tr>
-          <td><strong>1. Авито Реклама + Про</strong></td>
-          <td>50 000 ₽</td><td>50 000 ₽</td><td>70 000 ₽</td><td>70 000 ₽</td><td>70 000 ₽</td><td>70 000 ₽</td><td><strong>380 000 ₽</strong></td>
+          <td><strong>1. Авито Реклама (Avito Ads)</strong></td>
+          <td>35 000 ₽</td><td>35 000 ₽</td><td>50 000 ₽</td><td>50 000 ₽</td><td>50 000 ₽</td><td>50 000 ₽</td><td><strong>270 000 ₽</strong></td>
         </tr>
         <tr>
           <td><strong>2. MAX (канал + бот + Директ)</strong></td>
@@ -419,23 +419,23 @@ ${channelSlide({
         </tr>
         <tr class="tr-sum">
           <td>ИТОГО бюджет в месяц</td>
-          <td>165 000 ₽</td><td>165 000 ₽</td><td>240 000 ₽</td><td>240 000 ₽</td><td>240 000 ₽</td><td>240 000 ₽</td><td>1 290 000 ₽</td>
+          <td>150 000 ₽</td><td>150 000 ₽</td><td>220 000 ₽</td><td>220 000 ₽</td><td>220 000 ₽</td><td>220 000 ₽</td><td>1 180 000 ₽</td>
         </tr>
         <tr class="tr-opt">
           <td>План целевых заявок (шт.)</td>
-          <td>55–70</td><td>65–85</td><td>85–115</td><td>90–125</td><td>90–125</td><td>85–120</td><td><strong>470–640 шт.</strong></td>
+          <td>50–65</td><td>60–80</td><td>80–110</td><td>85–118</td><td>85–118</td><td>80–114</td><td><strong>440–605 шт.</strong></td>
         </tr>
       </tbody>
     </table>
 
     <div class="g3">
       <div class="card card--ok" style="padding:15px 18px;">
-        <div class="kicker" style="color:var(--ok);margin-bottom:4px;">Январь – Февраль (165 тыс./мес)</div>
+        <div class="kicker" style="color:var(--ok);margin-bottom:4px;">Январь – Февраль (150 тыс./мес)</div>
         <p style="font-size:14px;">Ставки ниже на 25–35 %. Перезапускаем Авито, запускаем MAX, начинаем набор отзывов и контента.</p>
       </div>
       <div class="card card--gold" style="padding:15px 18px;">
-        <div class="kicker" style="margin-bottom:4px;">Март – Июнь (240 тыс./мес)</div>
-        <p style="font-size:14px;">Усиливаем рабочие связки в сезон, выходим на рейтинг Карт <strong>4.7+</strong> и стабильные <strong>90–125 лидов/мес</strong>.</p>
+        <div class="kicker" style="margin-bottom:4px;">Март – Июнь (220 тыс./мес)</div>
+        <p style="font-size:14px;">Усиливаем рабочие связки в сезон, выходим на рейтинг Карт <strong>4.7+</strong> и стабильные <strong>85–118 лидов/мес</strong>.</p>
       </div>
       <div class="card" style="padding:15px 18px;">
         <div class="kicker" style="color:var(--blue);margin-bottom:4px;">Опция контроля (+6 тыс./мес)</div>
@@ -461,17 +461,17 @@ ${channelSlide({
         </tr>
       </thead>
       <tbody>
-        <tr><td><strong>1. Авито Реклама + Авито Про</strong></td><td>50 000 ₽</td><td>70 000 ₽</td><td>25 – 42</td><td>1 200 – 2 200 ₽</td></tr>
+        <tr><td><strong>1. Авито Реклама (Avito Ads)</strong></td><td>35 000 ₽</td><td>50 000 ₽</td><td>20 – 35</td><td>1 200 – 2 000 ₽</td></tr>
         <tr><td><strong>2. Канал MAX + бот + трафик Mini App</strong></td><td>55 000 ₽</td><td>80 000 ₽</td><td>22 – 38</td><td>1 100 – 2 200 ₽</td></tr>
         <tr><td><strong>3. Яндекс Карты + оформление + отзывы</strong></td><td>25 000 ₽</td><td>40 000 ₽</td><td>10 – 18</td><td>1 500 – 2 500 ₽</td></tr>
         <tr><td><strong>4. Яндекс Дзен + VC.ru</strong></td><td>15 000 ₽</td><td>25 000 ₽</td><td>5 – 12</td><td>2 000 – 3 000 ₽</td></tr>
         <tr><td><strong>5. Рилсы (VK Клипы, Shorts, Rutube, Reels)</strong></td><td>20 000 ₽</td><td>25 000 ₽</td><td>8 – 15</td><td>1 700 – 2 500 ₽</td></tr>
         <tr class="tr-sum">
           <td>ИТОГО по 5 точкам роста</td>
-          <td>165 000 ₽/мес</td>
-          <td>240 000 ₽/мес</td>
-          <td>70 – 125 / мес</td>
-          <td>~2 000 – 2 350 ₽</td>
+          <td>150 000 ₽/мес</td>
+          <td>220 000 ₽/мес</td>
+          <td>65 – 118 / мес</td>
+          <td>~1 900 – 2 300 ₽</td>
         </tr>
       </tbody>
     </table>
@@ -479,22 +479,22 @@ ${channelSlide({
     <div class="g4">
       <div class="card card--dark" style="padding:18px 20px;">
         <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">Бюджет за 6 мес.</div>
-        <div class="big-n" style="font-size:32px;">1,29 млн ₽</div>
+        <div class="big-n" style="font-size:32px;">1,18 млн ₽</div>
         <div class="big-l" style="font-size:13px;">+36 тыс. ₽ с коллтрекингом за полгода</div>
       </div>
       <div class="card card--dark" style="padding:18px 20px;">
         <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">План договоров</div>
-        <div class="big-n" style="font-size:32px;">12 – 18 шт.</div>
-        <div class="big-l" style="font-size:13px;">при конверсии 2,5–3 % из 470–640 заявок</div>
+        <div class="big-n" style="font-size:32px;">11 – 17 шт.</div>
+        <div class="big-l" style="font-size:13px;">при конверсии 2,5–3 % из 440–605 заявок</div>
       </div>
       <div class="card card--dark" style="padding:18px 20px;">
         <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">Цена 1 договора</div>
-        <div class="big-n" style="font-size:32px;">75 – 110 тыс.</div>
-        <div class="big-l" style="font-size:13px;">всего 1,1–1,6 % от чека 6,8 млн ₽</div>
+        <div class="big-n" style="font-size:32px;">70 – 105 тыс.</div>
+        <div class="big-l" style="font-size:13px;">всего 1,0–1,5 % от чека 6,8 млн ₽</div>
       </div>
       <div class="card card--brand" style="padding:18px 20px;">
         <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">Прогноз выручки</div>
-        <div class="big-n" style="font-size:32px;color:#fff;">82 – 122 млн</div>
+        <div class="big-n" style="font-size:32px;color:#fff;">75 – 116 млн</div>
         <div class="big-l" style="font-size:13px;color:#DCE5DE;">за Q1–Q2 2027 (окупаемость с 1-го дома)</div>
       </div>
     </div>
