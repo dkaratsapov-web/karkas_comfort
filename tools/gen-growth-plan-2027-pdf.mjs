@@ -240,16 +240,16 @@ const html = `<!doctype html>
 
   <div class="g3">
     <div class="card card--dark" style="padding:20px 24px;">
-      <div class="big-n">150 – 220 тыс.</div>
+      <div class="big-n">125 – 170 тыс.</div>
       <div class="big-l">бюджет в месяц (старт янв–фев → сезон мар–июн)</div>
     </div>
     <div class="card card--dark" style="padding:20px 24px;">
-      <div class="big-n">65 – 118</div>
+      <div class="big-n">57 – 104</div>
       <div class="big-l">целевых заявок в месяц со всех 5 точек роста</div>
     </div>
     <div class="card card--dark" style="padding:20px 24px;">
       <div class="big-n">2 – 3 договора</div>
-      <div class="big-l">в месяц (доля рекламы всего 1,0–1,5 % от выручки)</div>
+      <div class="big-l">в месяц (доля рекламы всего 0,9–1,4 % от выручки)</div>
     </div>
   </div>
 </section>
@@ -288,20 +288,20 @@ ${channelSlide({
   actions: [
     '<strong>Публичный MAX-канал «Каркас Комфорт»:</strong> 2–3 поста в неделю (живые стройки, разборы смет, кружки) — в каждом посте кнопка расчёта в Mini App.',
     '<strong>Готовый MAX Mini App 2.5:</strong> калькулятор, досье 8 проектов и 11 объектов, автоподстановка телефона из MAX и кнопка прямой лички.',
-    '<strong>Трафик из Яндекс Директа → <code>/go-max/</code>:</strong> ведём РСЯ и Поиск прямо в расчёт в MAX (ставки в январе–феврале ниже на 25–35 %).',
-    '<strong>Посевы в каналах Твери и Конаково:</strong> приводим владельцев участков и греем их внутри канала до весны.'
+    '<strong>Трафик только из Яндекс Директа → <code>/go-max/</code>:</strong> ведём РСЯ и Поиск прямо в расчёт в MAX (ставки в январе–феврале ниже на 25–35 %).',
+    '<strong>ИИ-консультант внутри Mini App и бота:</strong> 24/7 отвечает на вопросы по смете, пирогу стен и эскроу и ведёт клиента к заявке.'
   ],
-  edge: 'Козырь: Mini App 2.5 и бот уже работают на сервере — бюджет идёт на 100 % в трафик, а не в разработку.',
+  edge: 'Козырь: Mini App 2.5, бот и ИИ-консультант уже работают на сервере — 100 % бюджета идёт в Яндекс Директ.',
   budgetTitle: 'Бюджет канала в месяц',
-  budgetMain: '55 – 80 тыс. ₽',
+  budgetMain: '30 тыс. ₽',
   budgetBreakdown: [
-    ['Яндекс Директ → /go-max/ (РСЯ + Поиск)', '45 – 65 тыс. ₽'],
-    ['Посевы и промо канала MAX', '10 – 15 тыс. ₽'],
-    ['Бот и MAX Mini App 2.5', '0 ₽ (готово)']
+    ['Яндекс Директ → /go-max/ (РСЯ + Поиск)', '30 тыс. ₽'],
+    ['Бот, ИИ-консультант и Mini App 2.5', '0 ₽ (готово)'],
+    ['Ведение канала MAX (своими силами)', '0 ₽']
   ],
-  kpiLeads: '22 – 38',
-  kpiCpl: '1 100 – 2 200 ₽',
-  kpiExtra: 'Плюс <strong>+250–400 подписчиков/мес</strong> в собственный канал, которых мы бесплатно дожимаем до договора.'
+  kpiLeads: '14 – 24',
+  kpiCpl: '1 200 – 2 100 ₽',
+  kpiExtra: 'Плюс <strong>+120–220 подписчиков/мес</strong> в собственный канал, которых мы бесплатно дожимаем до договора.'
 })}
 
 <!-- ==================== СЛАЙД 4: ТОЧКА РОСТА #3 — ЯНДЕКС КАРТЫ ==================== -->
@@ -403,7 +403,7 @@ ${channelSlide({
         </tr>
         <tr>
           <td><strong>2. MAX (канал + бот + Директ)</strong></td>
-          <td>55 000 ₽</td><td>55 000 ₽</td><td>80 000 ₽</td><td>80 000 ₽</td><td>80 000 ₽</td><td>80 000 ₽</td><td><strong>430 000 ₽</strong></td>
+          <td>30 000 ₽</td><td>30 000 ₽</td><td>30 000 ₽</td><td>30 000 ₽</td><td>30 000 ₽</td><td>30 000 ₽</td><td><strong>180 000 ₽</strong></td>
         </tr>
         <tr>
           <td><strong>3. Яндекс Карты + отзывы</strong></td>
@@ -419,23 +419,23 @@ ${channelSlide({
         </tr>
         <tr class="tr-sum">
           <td>ИТОГО бюджет в месяц</td>
-          <td>150 000 ₽</td><td>150 000 ₽</td><td>220 000 ₽</td><td>220 000 ₽</td><td>220 000 ₽</td><td>220 000 ₽</td><td>1 180 000 ₽</td>
+          <td>125 000 ₽</td><td>125 000 ₽</td><td>170 000 ₽</td><td>170 000 ₽</td><td>170 000 ₽</td><td>170 000 ₽</td><td>930 000 ₽</td>
         </tr>
         <tr class="tr-opt">
           <td>План целевых заявок (шт.)</td>
-          <td>50–65</td><td>60–80</td><td>80–110</td><td>85–118</td><td>85–118</td><td>80–114</td><td><strong>440–605 шт.</strong></td>
+          <td>45–60</td><td>55–70</td><td>70–95</td><td>75–104</td><td>75–104</td><td>70–97</td><td><strong>390–530 шт.</strong></td>
         </tr>
       </tbody>
     </table>
 
     <div class="g3">
       <div class="card card--ok" style="padding:15px 18px;">
-        <div class="kicker" style="color:var(--ok);margin-bottom:4px;">Январь – Февраль (150 тыс./мес)</div>
-        <p style="font-size:14px;">Ставки ниже на 25–35 %. Перезапускаем Авито, запускаем MAX, начинаем набор отзывов и контента.</p>
+        <div class="kicker" style="color:var(--ok);margin-bottom:4px;">Январь – Февраль (125 тыс./мес)</div>
+        <p style="font-size:14px;">Ставки ниже на 25–35 %. Перезапускаем Авито, запускаем MAX через Директ, начинаем набор отзывов и контента.</p>
       </div>
       <div class="card card--gold" style="padding:15px 18px;">
-        <div class="kicker" style="margin-bottom:4px;">Март – Июнь (220 тыс./мес)</div>
-        <p style="font-size:14px;">Усиливаем рабочие связки в сезон, выходим на рейтинг Карт <strong>4.7+</strong> и стабильные <strong>85–118 лидов/мес</strong>.</p>
+        <div class="kicker" style="margin-bottom:4px;">Март – Июнь (170 тыс./мес)</div>
+        <p style="font-size:14px;">Усиливаем рабочие связки в сезон, выходим на рейтинг Карт <strong>4.7+</strong> и стабильные <strong>75–104 лидов/мес</strong>.</p>
       </div>
       <div class="card" style="padding:15px 18px;">
         <div class="kicker" style="color:var(--blue);margin-bottom:4px;">Опция контроля (+6 тыс./мес)</div>
@@ -462,16 +462,16 @@ ${channelSlide({
       </thead>
       <tbody>
         <tr><td><strong>1. Авито Реклама (Avito Ads)</strong></td><td>35 000 ₽</td><td>50 000 ₽</td><td>20 – 35</td><td>1 200 – 2 000 ₽</td></tr>
-        <tr><td><strong>2. Канал MAX + бот + трафик Mini App</strong></td><td>55 000 ₽</td><td>80 000 ₽</td><td>22 – 38</td><td>1 100 – 2 200 ₽</td></tr>
+        <tr><td><strong>2. Канал MAX + бот + Директ → Mini App</strong></td><td>30 000 ₽</td><td>30 000 ₽</td><td>14 – 24</td><td>1 200 – 2 100 ₽</td></tr>
         <tr><td><strong>3. Яндекс Карты + оформление + отзывы</strong></td><td>25 000 ₽</td><td>40 000 ₽</td><td>10 – 18</td><td>1 500 – 2 500 ₽</td></tr>
         <tr><td><strong>4. Яндекс Дзен + VC.ru</strong></td><td>15 000 ₽</td><td>25 000 ₽</td><td>5 – 12</td><td>2 000 – 3 000 ₽</td></tr>
         <tr><td><strong>5. Рилсы (VK Клипы, Shorts, Rutube, Reels)</strong></td><td>20 000 ₽</td><td>25 000 ₽</td><td>8 – 15</td><td>1 700 – 2 500 ₽</td></tr>
         <tr class="tr-sum">
           <td>ИТОГО по 5 точкам роста</td>
-          <td>150 000 ₽/мес</td>
-          <td>220 000 ₽/мес</td>
-          <td>65 – 118 / мес</td>
-          <td>~1 900 – 2 300 ₽</td>
+          <td>125 000 ₽/мес</td>
+          <td>170 000 ₽/мес</td>
+          <td>57 – 104 / мес</td>
+          <td>~1 800 – 2 200 ₽</td>
         </tr>
       </tbody>
     </table>
@@ -479,22 +479,22 @@ ${channelSlide({
     <div class="g4">
       <div class="card card--dark" style="padding:18px 20px;">
         <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">Бюджет за 6 мес.</div>
-        <div class="big-n" style="font-size:32px;">1,18 млн ₽</div>
+        <div class="big-n" style="font-size:32px;">930 тыс. ₽</div>
         <div class="big-l" style="font-size:13px;">+36 тыс. ₽ с коллтрекингом за полгода</div>
       </div>
       <div class="card card--dark" style="padding:18px 20px;">
         <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">План договоров</div>
-        <div class="big-n" style="font-size:32px;">11 – 17 шт.</div>
-        <div class="big-l" style="font-size:13px;">при конверсии 2,5–3 % из 440–605 заявок</div>
+        <div class="big-n" style="font-size:32px;">10 – 15 шт.</div>
+        <div class="big-l" style="font-size:13px;">при конверсии 2,5–3 % из 390–530 заявок</div>
       </div>
       <div class="card card--dark" style="padding:18px 20px;">
         <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">Цена 1 договора</div>
-        <div class="big-n" style="font-size:32px;">70 – 105 тыс.</div>
-        <div class="big-l" style="font-size:13px;">всего 1,0–1,5 % от чека 6,8 млн ₽</div>
+        <div class="big-n" style="font-size:32px;">62 – 93 тыс.</div>
+        <div class="big-l" style="font-size:13px;">всего 0,9–1,4 % от чека 6,8 млн ₽</div>
       </div>
       <div class="card card--brand" style="padding:18px 20px;">
         <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">Прогноз выручки</div>
-        <div class="big-n" style="font-size:32px;color:#fff;">75 – 116 млн</div>
+        <div class="big-n" style="font-size:32px;color:#fff;">68 – 102 млн</div>
         <div class="big-l" style="font-size:13px;color:#DCE5DE;">за Q1–Q2 2027 (окупаемость с 1-го дома)</div>
       </div>
     </div>
