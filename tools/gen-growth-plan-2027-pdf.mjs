@@ -27,6 +27,24 @@ const FAVICON_SVG = path.join(ROOT, 'assets', 'img', 'favicon.svg');
 const fontB64 = fs.readFileSync(FONT_WOFF2).toString('base64');
 const logoB64 = fs.existsSync(FAVICON_SVG) ? fs.readFileSync(FAVICON_SVG).toString('base64') : '';
 
+function imgDataUri(relPath) {
+  const full = path.join(ROOT, relPath);
+  if (!fs.existsSync(full)) return '';
+  const ext = path.extname(full).toLowerCase();
+  const mime = ext === '.png' ? 'image/png' : ext === '.svg' ? 'image/svg+xml' : 'image/jpeg';
+  return `data:${mime};base64,${fs.readFileSync(full).toString('base64')}`;
+}
+
+const IMG = {
+  avito: imgDataUri('docs/avito/kreativy/A-list-grishkino-4x3.jpg'),
+  maxApp: imgDataUri('docs/assets/max-app-home-preview.jpg'),
+  storyOlbovo: imgDataUri('docs/yandex-maps/stories/obekt-4-olbovo/olbovo-140-01-cover.jpg'),
+  storyGrishkino: imgDataUri('docs/yandex-maps/stories/obekt-5-grishkino/grishkino-117-01-cover.jpg'),
+  storyPoddubye: imgDataUri('docs/yandex-maps/stories/obekt-8-poddubye/poddubye-135-01-cover.jpg'),
+  house: imgDataUri('assets/img/photos/hero-house-800.jpg'),
+  brigada: imgDataUri('assets/img/photos/docs-brigada.jpg'),
+};
+
 const sheetIdx = process.argv.indexOf('--sheet');
 const sheetOut = sheetIdx !== -1 ? process.argv[sheetIdx + 1] : '';
 
@@ -51,47 +69,51 @@ function bottombar(dark = false) {
   </div>`;
 }
 
-function channelSlide({ num, tag, title, subtitle, actions, budgetTitle, budgetMain, budgetBreakdown, kpiLeads, kpiCpl, kpiExtra, edge }) {
+function channelSlide({ num, tag, title, subtitle, actions, mockupHtml, budgetTitle, budgetMain, budgetBreakdown, kpiLeads, kpiCpl, kpiExtra, edge }) {
   return `
 <section class="slide">
   ${topbar(num, tag, title)}
-  <div class="main" style="gap:18px;">
-    <p style="font-size:17px;color:var(--muted);">${subtitle}</p>
-    <div style="display:grid;grid-template-columns:1.38fr 1fr;gap:22px;flex:1;align-items:stretch;">
-      <div class="card" style="padding:26px 28px;display:flex;flex-direction:column;justify-content:space-between;">
+  <div class="main" style="gap:14px;">
+    <p style="font-size:15.5px;color:var(--muted);">${subtitle}</p>
+    <div style="display:grid;grid-template-columns:1.06fr 0.92fr 0.84fr;gap:16px;flex:1;align-items:stretch;min-height:0;">
+      <div class="card" style="padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;">
         <div>
           <div class="kicker">Что именно делаем</div>
-          <ul class="pts pts--ok" style="margin-top:12px;gap:14px;">
-            ${actions.map((a) => `<li>${a}</li>`).join('')}
+          <ul class="pts pts--ok" style="margin-top:10px;gap:10px;">
+            ${actions.map((a) => `<li style="font-size:13.8px;line-height:1.38;padding-left:22px;">${a}</li>`).join('')}
           </ul>
         </div>
-        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft);font-size:14.5px;color:var(--brand);font-weight:700;">
+        <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--line-soft);font-size:13px;color:var(--brand);font-weight:700;line-height:1.35;">
           ${edge}
         </div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:16px;">
-        <div class="card card--brand" style="padding:22px 26px;">
-          <div class="kicker" style="color:var(--gold-light);">${budgetTitle}</div>
-          <div style="font-size:34px;font-weight:800;color:#fff;line-height:1.1;margin:4px 0 10px;">${budgetMain}</div>
-          <div style="display:grid;gap:6px;border-top:1px solid rgba(255,255,255,.16);padding-top:10px;">
-            ${budgetBreakdown.map(([k, v]) => `<div style="display:flex;justify-content:space-between;font-size:14px;color:#DCE5DE;"><span>${k}</span><strong style="color:#fff;">${v}</strong></div>`).join('')}
+      <div class="mock-col">
+        ${mockupHtml}
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card card--brand" style="padding:18px 20px;">
+          <div class="kicker" style="color:var(--gold-light);margin-bottom:4px;">${budgetTitle}</div>
+          <div style="font-size:28px;font-weight:800;color:#fff;line-height:1.1;margin:2px 0 10px;">${budgetMain}</div>
+          <div style="display:grid;gap:6px;border-top:1px solid rgba(255,255,255,.16);padding-top:9px;">
+            ${budgetBreakdown.map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:#DCE5DE;line-height:1.28;"><span>${k}</span><strong style="color:#fff;white-space:nowrap;">${v}</strong></div>`).join('')}
           </div>
         </div>
 
-        <div class="card card--gold" style="flex:1;padding:20px 24px;display:flex;flex-direction:column;justify-content:center;gap:12px;">
+        <div class="card card--gold" style="flex:1;padding:18px 20px;display:flex;flex-direction:column;justify-content:center;gap:10px;">
           <div class="kicker" style="margin-bottom:0;">Ожидаемый результат в месяц</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div style="background:#fff;border:1px solid #E7CB94;border-radius:12px;padding:12px 14px;">
-              <div style="font-size:12px;color:var(--muted);font-weight:600;">Заявки / лиды</div>
-              <div style="font-size:24px;font-weight:800;color:var(--brand);margin-top:2px;">${kpiLeads}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="background:#fff;border:1px solid #E7CB94;border-radius:11px;padding:10px 11px;">
+              <div style="font-size:11px;color:var(--muted);font-weight:600;">Заявки / лиды</div>
+              <div style="font-size:21px;font-weight:800;color:var(--brand);margin-top:2px;">${kpiLeads}</div>
             </div>
-            <div style="background:#fff;border:1px solid #E7CB94;border-radius:12px;padding:12px 14px;">
-              <div style="font-size:12px;color:var(--muted);font-weight:600;">Цена заявки (CPL)</div>
-              <div style="font-size:21px;font-weight:800;color:var(--ink);margin-top:4px;">${kpiCpl}</div>
+            <div style="background:#fff;border:1px solid #E7CB94;border-radius:11px;padding:10px 11px;">
+              <div style="font-size:11px;color:var(--muted);font-weight:600;">Цена заявки</div>
+              <div style="font-size:16.5px;font-weight:800;color:var(--ink);margin-top:5px;">${kpiCpl}</div>
             </div>
           </div>
-          <div style="font-size:14px;color:var(--ink2);line-height:1.38;">${kpiExtra}</div>
+          <div style="font-size:12.8px;color:var(--ink2);line-height:1.36;">${kpiExtra}</div>
         </div>
       </div>
     </div>
@@ -99,6 +121,126 @@ function channelSlide({ num, tag, title, subtitle, actions, budgetTitle, budgetM
   ${bottombar()}
 </section>`;
 }
+
+const MOCK_AVITO = `
+<div class="mock-frame">
+  <div class="mock-cap">Как выглядит в ленте Авито</div>
+  <div class="av-search">
+    <span class="av-dots"><i></i><i></i><i></i></span>
+    <span class="av-q">каркасный дом тверь</span>
+    <span class="av-find">Найти</span>
+  </div>
+  <div class="av-card">
+    <div class="av-img-wrap">
+      <img src="${IMG.avito}" alt="Креатив Авито">
+      <span class="av-ad-badge">Реклама · erid</span>
+    </div>
+    <div class="av-body">
+      <div class="av-title">Каркасные дома от 57 000 ₽/м²</div>
+      <div class="av-sub">ООО «Каркас Комфорт» · Поэтапная оплата · Эскроу ДОМ.РФ</div>
+      <div class="av-foot">
+        <span class="av-px">Пиксель 5460529</span>
+        <span class="av-btn">Рассчитать →</span>
+      </div>
+    </div>
+  </div>
+</div>`;
+
+const MOCK_MAX = `
+<div class="mock-frame mock-frame--phone">
+  <div class="mock-cap">Как выглядит внутри мессенджера MAX</div>
+  <div class="phone-shell">
+    <div class="phone-bar">
+      <span class="phone-dot"></span>
+      <span class="phone-ttl">MAX · Каркас Комфорт</span>
+      <span class="phone-tag">Mini App</span>
+    </div>
+    <div class="phone-screen">
+      <img src="${IMG.maxApp}" alt="MAX Mini App 2.5">
+    </div>
+  </div>
+  <div class="mock-note">Яндекс Директ → <code>/go-max/</code> → расчёт и ИИ-гид</div>
+</div>`;
+
+const MOCK_YMAPS = `
+<div class="mock-frame">
+  <div class="mock-cap">Как выглядит карточка в Яндекс Картах</div>
+  <div class="ym-card">
+    <div class="ym-top">
+      <div>
+        <div class="ym-prio">● Приоритет · Яндекс Бизнес</div>
+        <div class="ym-name">Каркас Комфорт</div>
+        <div class="ym-rate"><span class="ym-stars">★★★★★</span> <strong>4,7+</strong> <span>· Хорошее место</span></div>
+      </div>
+      <div class="ym-pin">Я</div>
+    </div>
+    <div class="ym-stories-lbl">Сторис реальных объектов</div>
+    <div class="ym-stories">
+      <div class="ym-st"><img src="${IMG.storyOlbovo}" alt="Олбово"><span>Олбово</span></div>
+      <div class="ym-st"><img src="${IMG.storyGrishkino}" alt="Гришкино"><span>Гришкино</span></div>
+      <div class="ym-st"><img src="${IMG.storyPoddubye}" alt="Поддубье"><span>Поддубье</span></div>
+    </div>
+    <div class="ym-rev">
+      <div class="ym-rev-h"><strong>Фотоотзыв клиента</strong> <span>★★★★★</span></div>
+      <div class="ym-rev-t">«Построили дом в Гришкино за 2,5 мес., смета не выросла ни на рубль…»</div>
+    </div>
+    <div class="ym-btns">
+      <span class="ym-b ym-b--main">Позвонить</span>
+      <span class="ym-b">Маршрут</span>
+      <span class="ym-b">Товары (8)</span>
+    </div>
+  </div>
+</div>`;
+
+const MOCK_DZEN_VC = `
+<div class="mock-frame" style="gap:10px;">
+  <div class="mock-cap">Как выглядит в Дзене и на VC.ru</div>
+  <div class="dz-card">
+    <div class="dz-head"><span class="dz-ico">✦</span> <strong>Яндекс Дзен</strong> <span>· Каркас Комфорт</span></div>
+    <div class="dz-row">
+      <img class="dz-img" src="${IMG.house}" alt="Дом">
+      <div class="dz-txt">
+        <div class="dz-t">Каркасник ПМЖ vs Модуль: честная смета в Твери</div>
+        <div class="dz-m">14,2 тыс. дочитываний · ссылка на расчёт</div>
+      </div>
+    </div>
+  </div>
+  <div class="vc-card">
+    <div class="vc-head"><span class="vc-ico">vc</span> <strong>VC.ru · Недвижимость</strong> <span>· разбор практика</span></div>
+    <div class="vc-t">Почему «дом за 6,29 млн» обходится в 9 млн и как работает эскроу ДОМ.РФ</div>
+    <div class="vc-foot">
+      <span>👁 18 400</span>
+      <span>💬 47 комм.</span>
+      <span>★ 62 в закладки</span>
+    </div>
+  </div>
+  <div class="mock-note">Индексация в Яндексе + цитирование в Яндекс Нейро и ИИ</div>
+</div>`;
+
+const MOCK_REELS = `
+<div class="mock-frame mock-frame--phone">
+  <div class="mock-cap">Как выглядит ролик 9:16 в ленте</div>
+  <div class="reel-shell">
+    <img class="reel-bg" src="${IMG.house}" alt="Обзор стройки">
+    <div class="reel-grad"></div>
+    <div class="reel-top">
+      <span class="reel-pill">● Живой объект · 0:45</span>
+    </div>
+    <div class="reel-hook">Сколько реально стоит этот дом 140 м²?</div>
+    <div class="reel-side">
+      <div>♥<span>1,4K</span></div>
+      <div>💬<span>86</span></div>
+      <div>↗<span>210</span></div>
+    </div>
+    <div class="reel-bot">
+      <div class="reel-acc">@karkaskomfort · Тверь</div>
+      <div class="reel-sub">Стяжка 70 мм, котельная и смета по этапам</div>
+    </div>
+  </div>
+  <div class="reel-plats">
+    <span>VK Клипы</span><span>Shorts</span><span>Rutube</span><span>Reels</span>
+  </div>
+</div>`;
 
 const html = `<!doctype html>
 <html lang="ru">
@@ -212,6 +354,155 @@ const html = `<!doctype html>
 
   .big-n { font-size: 40px; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; color: var(--gold-light); font-variant-numeric: tabular-nums; }
   .big-l { font-size: 14.5px; color: #C5CEC6; margin-top: 6px; line-height: 1.35; }
+
+  /* ===== МОКАПЫ РЕКЛАМНЫХ ПЛАТФОРМ ===== */
+  .mock-col { display: flex; flex-direction: column; min-height: 0; }
+  .mock-frame {
+    flex: 1; background: #ECEFE9; border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .mock-frame--phone { align-items: center; }
+  .mock-cap {
+    font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--brand); text-align: center; width: 100%;
+  }
+  .mock-note {
+    font-size: 11.5px; color: var(--muted); text-align: center; line-height: 1.3;
+  }
+  .mock-note code { background: rgba(30,74,53,.1); color: var(--brand); padding: 1px 5px; border-radius: 5px; font-weight: 700; }
+
+  /* Avito Ads mockup */
+  .av-search {
+    background: #fff; border: 1px solid #D5DCE2; border-radius: 10px; padding: 6px 8px;
+    display: flex; align-items: center; gap: 8px; font-size: 11.5px;
+  }
+  .av-dots { display: flex; gap: 3px; }
+  .av-dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+  .av-dots i:nth-child(1) { background: #00AAFF; }
+  .av-dots i:nth-child(2) { background: #97CF26; }
+  .av-dots i:nth-child(3) { background: #FF6163; }
+  .av-q { flex: 1; color: #555; font-weight: 500; }
+  .av-find { background: #00AAFF; color: #fff; font-weight: 700; padding: 3px 9px; border-radius: 6px; font-size: 10.5px; }
+  .av-card {
+    flex: 1; background: #fff; border-radius: 13px; overflow: hidden;
+    border: 1px solid #DCE2E8; box-shadow: 0 6px 18px rgba(0,0,0,.06);
+    display: flex; flex-direction: column;
+  }
+  .av-img-wrap { position: relative; flex: 1; min-height: 195px; overflow: hidden; background: #F4F5F1; display: flex; align-items: center; justify-content: center; }
+  .av-img-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .av-ad-badge {
+    position: absolute; top: 8px; left: 8px; background: rgba(20,24,22,.78); color: #fff;
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  }
+  .av-body { padding: 11px 12px; display: flex; flex-direction: column; gap: 5px; }
+  .av-title { font-size: 14.5px; font-weight: 800; color: #009CF0; line-height: 1.2; }
+  .av-sub { font-size: 11.5px; color: #555; line-height: 1.3; }
+  .av-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+  .av-px { font-size: 10.5px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 3px 7px; border-radius: 6px; }
+  .av-btn { background: #00AAFF; color: #fff; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 8px; }
+
+  /* MAX Phone mockup */
+  .phone-shell {
+    width: 210px; height: 390px; flex: none; background: #161A17; border-radius: 22px;
+    padding: 7px; box-shadow: 0 12px 26px rgba(15,24,18,.22);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .phone-bar {
+    display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 6px;
+    color: #fff; font-size: 10px; font-weight: 700;
+  }
+  .phone-dot { width: 7px; height: 7px; border-radius: 50%; background: #3B82F6; }
+  .phone-ttl { flex: 1; text-align: center; color: #E8EEE9; }
+  .phone-tag { background: #2563EB; color: #fff; padding: 1px 6px; border-radius: 5px; font-size: 9px; }
+  .phone-screen { flex: 1; border-radius: 15px; overflow: hidden; background: #F5F6F2; }
+  .phone-screen img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+
+  /* Yandex Maps mockup */
+  .ym-card {
+    flex: 1; background: #fff; border-radius: 13px; border: 1px solid #DCE2DC;
+    padding: 13px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.05);
+  }
+  .ym-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .ym-prio { font-size: 10.5px; font-weight: 800; color: #198754; margin-bottom: 2px; }
+  .ym-name { font-size: 16px; font-weight: 800; color: var(--ink); line-height: 1.15; }
+  .ym-rate { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .ym-stars { color: #FFB800; letter-spacing: 1px; }
+  .ym-pin {
+    width: 30px; height: 30px; border-radius: 10px; background: #FC3F1D; color: #fff;
+    font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .ym-stories-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .ym-stories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ym-st { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .ym-st img {
+    width: 100%; height: 84px; object-fit: cover; border-radius: 10px;
+    border: 2px solid #198754; padding: 1px; background: #fff; display: block;
+  }
+  .ym-st span { font-size: 10.5px; font-weight: 700; color: var(--ink2); }
+  .ym-rev { background: #F6F7F4; border-radius: 10px; padding: 8px 10px; border: 1px solid var(--line-soft); }
+  .ym-rev-h { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+  .ym-rev-h span { color: #FFB800; }
+  .ym-rev-t { font-size: 11px; color: var(--ink2); line-height: 1.32; }
+  .ym-btns { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
+  .ym-b {
+    text-align: center; padding: 6px 4px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    background: #EFF2EE; color: var(--ink);
+  }
+  .ym-b--main { background: #198754; color: #fff; }
+
+  /* Dzen + VC mockup */
+  .dz-card, .vc-card {
+    background: #fff; border-radius: 13px; border: 1px solid #DCE2DC; padding: 12px 13px;
+    box-shadow: 0 5px 14px rgba(0,0,0,.04);
+  }
+  .dz-head, .vc-head { display: flex; align-items: center; gap: 6px; font-size: 11.5px; margin-bottom: 8px; color: var(--muted); }
+  .dz-ico {
+    width: 20px; height: 20px; border-radius: 6px; background: #161A17; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .vc-ico {
+    width: 22px; height: 20px; border-radius: 6px; background: #FFE2E6; color: #D92D4B;
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px;
+  }
+  .dz-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
+  .dz-img { width: 92px; height: 74px; object-fit: cover; border-radius: 9px; display: block; }
+  .dz-t { font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.25; }
+  .dz-m { font-size: 11px; color: var(--brand); font-weight: 600; margin-top: 5px; }
+  .vc-t { font-size: 13.5px; font-weight: 800; color: var(--ink); line-height: 1.28; margin-bottom: 8px; }
+  .vc-foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 600; padding-top: 7px; border-top: 1px solid var(--line-soft); }
+
+  /* Reels 9:16 mockup */
+  .reel-shell {
+    width: 214px; flex: 1; min-height: 0; border-radius: 20px; position: relative; overflow: hidden;
+    background: #111; border: 4px solid #161A17; box-shadow: 0 12px 26px rgba(15,24,18,.22);
+  }
+  .reel-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reel-grad {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.05) 36%, rgba(0,0,0,.18) 62%, rgba(0,0,0,.82) 100%);
+  }
+  .reel-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; }
+  .reel-pill { background: rgba(0,0,0,.55); color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
+  .reel-hook {
+    position: absolute; top: 54px; left: 12px; right: 42px;
+    background: rgba(255,255,255,.94); color: #161A17; font-size: 13px; font-weight: 800;
+    line-height: 1.2; padding: 7px 9px; border-radius: 9px; box-shadow: 0 4px 12px rgba(0,0,0,.22);
+  }
+  .reel-side {
+    position: absolute; right: 8px; bottom: 56px; display: flex; flex-direction: column; gap: 10px;
+    align-items: center; color: #fff; font-size: 14px; text-shadow: 0 1px 4px rgba(0,0,0,.6);
+  }
+  .reel-side div { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+  .reel-side span { font-size: 9.5px; font-weight: 700; margin-top: 2px; }
+  .reel-bot { position: absolute; left: 11px; right: 38px; bottom: 11px; color: #fff; }
+  .reel-acc { font-size: 11px; font-weight: 800; }
+  .reel-sub { font-size: 10px; color: rgba(255,255,255,.86); line-height: 1.25; margin-top: 2px; }
+  .reel-plats { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .reel-plats span {
+    background: #fff; border: 1px solid var(--line); color: var(--ink); font-size: 10.5px;
+    font-weight: 700; padding: 3px 8px; border-radius: 10px;
+  }
 </style>
 </head>
 <body>
@@ -260,6 +551,7 @@ ${channelSlide({
   tag: 'Точка роста №1 · Авито',
   title: 'Перезапуск Авито Рекламы (Avito Ads)',
   subtitle: 'Забираем горячий спрос Твери и МО, используя наш уникальный пиксель Авито (единственные из 28 СК)',
+  mockupHtml: MOCK_AVITO,
   actions: [
     '<strong>Правильная посадка:</strong> переводим трафик с 1 дорогого дома (8,2 млн) на широкое объявление «Строительство каркасных домов от 57 000 ₽/м²» и расчёт.',
     '<strong>Ретаргетинг по нашему пикселю (5460529):</strong> догоняем посетителей <code>каркаскомфорт.рф</code> прямо внутри ленты Авито.',
@@ -285,6 +577,7 @@ ${channelSlide({
   tag: 'Точка роста №2 · Экосистема MAX',
   title: 'Канал MAX, бот и трафик на MAX Mini App 2.5',
   subtitle: 'Занимаем свободную нишу в Твери (у Hartwood и модульных цехов MAX нет) и строим свою базу клиентов',
+  mockupHtml: MOCK_MAX,
   actions: [
     '<strong>Публичный MAX-канал «Каркас Комфорт»:</strong> 2–3 поста в неделю (живые стройки, разборы смет, кружки) — в каждом посте кнопка расчёта в Mini App.',
     '<strong>Готовый MAX Mini App 2.5:</strong> калькулятор, досье 8 проектов и 11 объектов, автоподстановка телефона из MAX и кнопка прямой лички.',
@@ -310,6 +603,7 @@ ${channelSlide({
   tag: 'Точка роста №3 · Геосервисы',
   title: 'Яндекс Карты: оформление, Сторис и рост рейтинга 4.3 → 4.7+',
   subtitle: 'Закрываем главное узкое место доверия на фоне 6 конкурентов с 4.9–5.0 и забираем «Хорошее место»',
+  mockupHtml: MOCK_YMAPS,
   actions: [
     '<strong>Полная упаковка карточки:</strong> выкладываем 3 готовые Сторис (Олбово, Гришкино, Поддубье) и доводим до всех 11 домов + 8 проектов в «Товары».',
     '<strong>Приоритетное размещение (Яндекс Бизнес):</strong> зелёная метка и показ выше конкурентов по запросам «каркасные дома Тверь».',
@@ -335,6 +629,7 @@ ${channelSlide({
   tag: 'Точка роста №4 · Экспертный контент',
   title: 'Яндекс Дзен и VC.ru: бесплатный поиск и высокий чек',
   subtitle: 'Забираем свободную контентную нишу (из 28 СК Дзен ведёт 1 московская) и попадаем в ответы ИИ',
+  mockupHtml: MOCK_DZEN_VC,
   actions: [
     '<strong>Яндекс Дзен (2–3 статьи в неделю):</strong> разборы реальных смет, «Каркасник ПМЖ vs Модуль», «Почему 6,29 млн превращаются в 9 млн», узлы и фото со строек.',
     '<strong>Прямой трафик в воронку:</strong> в каждой статье Дзена — нативная ссылка с UTM на расчёт стоимости на сайте и в MAX Mini App.',
@@ -360,6 +655,7 @@ ${channelSlide({
   tag: 'Точка роста №5 · Короткие видео',
   title: 'Рилсы и клипы: 1 выезд на стройку в неделю → 4 площадки',
   subtitle: 'Люди не верят рендерам — продают живые кадры со стройплощадки, влагомер, котельная и голос прораба',
+  mockupHtml: MOCK_REELS,
   actions: [
     '<strong>12 коротких роликов в месяц (40–60 сек):</strong> 1 поездка в неделю на 2 часа (телефон + петличка) — снимаем сразу 3 ролика за один выезд.',
     '<strong>Темы, которые приносят заявки:</strong> «Сколько реально стоит этот дом», стяжка 70 мм и тёплый пол, разбор котельной, замер доски, обзор планировки.',
