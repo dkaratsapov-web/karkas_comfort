@@ -1253,8 +1253,23 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
 
     /* ===== ЭКРАН 5: ИИ-КОНСУЛЬТАНТ ===== */
     #scr-ai { padding-bottom: 84px; }
+    .trust-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin: -8px 0 14px; padding: 9px 13px; border-radius: 13px;
+      background: rgba(25, 59, 41, 0.07); border: 1px solid rgba(25, 59, 41, 0.14);
+      font-size: 12px; color: var(--brand); font-weight: 600; line-height: 1.3;
+    }
+    .trust-strip__dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--brand); flex-shrink: 0;
+    }
+    .trust-strip__txt { flex: 1; min-width: 0; }
+    .trust-strip__id {
+      font-size: 11px; font-weight: 700; color: var(--brand);
+      background: #FFFFFF; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+      border: 1px solid rgba(25, 59, 41, 0.14);
+    }
     .ai-banner {
-      width: 100%; margin: -8px 0 20px; padding: 13px 15px; border-radius: 16px;
+      width: 100%; margin: 0 0 20px; padding: 13px 15px; border-radius: 16px;
       border: 1px solid rgba(25, 59, 41, 0.16); background: var(--surface);
       box-shadow: var(--sh-card); display: flex; align-items: center; gap: 12px;
       text-align: left; cursor: pointer; transition: transform 150ms var(--ease);
@@ -1415,6 +1430,12 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
         <div class="facts__cell"><span class="facts__val">от 1,5 мес.</span><span class="facts__lbl">срок сборки</span></div>
         <div class="facts__cell"><span class="facts__val">5–6 этапов</span><span class="facts__lbl">оплата по работам</span></div>
         <div class="facts__cell"><span class="facts__val">В чат MAX</span><span class="facts__lbl">готовая смета</span></div>
+      </div>
+
+      <div class="trust-strip" role="note">
+        <span class="trust-strip__dot" aria-hidden="true"></span>
+        <span class="trust-strip__txt">Эскроу Банк ДОМ.РФ · договор с ООО · 11 объектов</span>
+        <span class="trust-strip__id">ID 4155</span>
       </div>
 
       <button type="button" class="ai-banner" data-go="ai">
@@ -1796,6 +1817,11 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
           utm_campaign: p.get('c') || '',
           utm_content: p.get('n') || '',
           utm_term: p.get('k') || '',
+          tab: p.get('tb') || '',
+          area: p.get('a') || '',
+          project: p.get('pr') || '',
+          tier: p.get('tr') || '',
+          offer: p.get('of') || '',
         };
       } catch (_) { return {}; }
     }
@@ -1803,19 +1829,45 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     const qs = new URLSearchParams(location.search);
     const startRaw = (WA && WA.initDataUnsafe && WA.initDataUnsafe.start_param) || qs.get('startapp') || '';
     const fromStart = decodeStartParam(startRaw);
+    let savedTrack = {};
+    try { savedTrack = JSON.parse(sessionStorage.getItem('kk_max_track') || '{}') || {}; } catch (_) {}
     const track = {
-      yclid: qs.get('yclid') || fromStart.yclid || '',
-      ym_uid: readCookie('_ym_uid') || fromStart.ym_uid || '',
-      utm_source: qs.get('utm_source') || fromStart.utm_source || (isMaxEnv ? 'max' : ''),
-      utm_medium: qs.get('utm_medium') || fromStart.utm_medium || (isMaxEnv ? 'miniapp' : ''),
-      utm_campaign: qs.get('utm_campaign') || fromStart.utm_campaign || (startRaw && !startRaw.startsWith('t_') ? startRaw : ''),
-      utm_content: qs.get('utm_content') || fromStart.utm_content || '',
-      utm_term: qs.get('utm_term') || fromStart.utm_term || '',
+      yclid: qs.get('yclid') || fromStart.yclid || savedTrack.yclid || '',
+      ym_uid: readCookie('_ym_uid') || fromStart.ym_uid || savedTrack.ym_uid || '',
+      utm_source: qs.get('utm_source') || fromStart.utm_source || savedTrack.utm_source || (isMaxEnv ? 'max' : ''),
+      utm_medium: qs.get('utm_medium') || fromStart.utm_medium || savedTrack.utm_medium || (isMaxEnv ? 'miniapp' : ''),
+      utm_campaign: qs.get('utm_campaign') || fromStart.utm_campaign || savedTrack.utm_campaign || (startRaw && !startRaw.startsWith('t_') ? startRaw : ''),
+      utm_content: qs.get('utm_content') || fromStart.utm_content || savedTrack.utm_content || '',
+      utm_term: qs.get('utm_term') || fromStart.utm_term || savedTrack.utm_term || '',
+    };
+    try { sessionStorage.setItem('kk_max_track', JSON.stringify(track)); } catch (_) {}
+
+    const entryDeepLink = {
+      tab: (qs.get('tab') || fromStart.tab || (location.hash ? location.hash.replace(/^#/, '') : '')).toLowerCase(),
+      area: Number(qs.get('area') || fromStart.area || 0) || 0,
+      project: (qs.get('project') || fromStart.project || '').trim(),
+      tier: (qs.get('tier') || fromStart.tier || '').trim(),
+      offer: (qs.get('offer') || fromStart.offer || '').trim().toLowerCase(),
     };
 
     function reachGoal(name, params) {
       try { if (typeof window.ym === 'function') window.ym(DATA.metrikaId, 'reachGoal', name, params || {}); } catch (_) {}
     }
+    try {
+      if (typeof window.ym === 'function' && (track.yclid || track.utm_campaign || track.utm_source)) {
+        window.ym(DATA.metrikaId, 'params', {
+          max_entry: {
+            yclid: track.yclid || undefined,
+            utm_source: track.utm_source || undefined,
+            utm_medium: track.utm_medium || undefined,
+            utm_campaign: track.utm_campaign || undefined,
+            utm_content: track.utm_content || undefined,
+            utm_term: track.utm_term || undefined,
+            offer: entryDeepLink.offer || undefined,
+          },
+        });
+      }
+    } catch (_) {}
 
     /* ---------- Прямой переход в личные сообщения MAX (как на сайте) ---------- */
     function bindMaxDmLinks() {
@@ -3095,6 +3147,7 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
           phoneInput.value = formatted;
           saveRememberedPhone(formatted);
           document.getElementById('l-err').style.display = 'none';
+          reachGoal('maxapp_phone_shared', { manual: !!isManual });
           haptic('light');
         }
       } catch (_) {
@@ -3373,6 +3426,35 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       saveAiHistory();
       renderAiLog();
     });
+
+    /* ---------- Диплинк-роутинг для платного трафика Яндекс Директа ---------- */
+    (function applyEntryDeepLink() {
+      const validTabs = ['home', 'calc', 'ai', 'projects', 'cases'];
+      if (entryDeepLink.offer === 'escrow') {
+        const sub = document.querySelector('.hero__sub');
+        if (sub) sub.textContent = 'Строим по эскроу Банк ДОМ.РФ (строим.дом.рф ID 4155) и Домклик. От 57 000 ₽/м², гарантия 5 лет.';
+      } else if (entryDeepLink.offer === 'visit') {
+        const sub = document.querySelector('.hero__sub');
+        if (sub) sub.textContent = 'Приглашаем на живую стройку в выходные в Тверской области — покажем каркас, утепление и смету.';
+      }
+      if (entryDeepLink.project) {
+        const p = DATA.projects.find((x) => x.slug === entryDeepLink.project);
+        if (p) {
+          goTab('projects');
+          setTimeout(() => openProject(p, 'viz'), 80);
+          return;
+        }
+      }
+      if (entryDeepLink.area >= 50 && entryDeepLink.area <= 260) {
+        const tierMap = { standart: 'standart', kontur: 'standart', komfort: 'komfort', pod_kluch: 'pod_kluch', podkluch: 'pod_kluch' };
+        const chosenTier = tierMap[entryDeepLink.tier] || 'komfort';
+        loadIntoCalc({ area: entryDeepLink.area, floors: 1, tier: chosenTier, terrace: true, bath2: false });
+        return;
+      }
+      if (entryDeepLink.tab && validTabs.includes(entryDeepLink.tab) && entryDeepLink.tab !== 'home') {
+        goTab(entryDeepLink.tab);
+      }
+    })();
   </script>
 </body>
 </html>
@@ -3429,6 +3511,21 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
     .facts div + div { border-left: 1px solid rgba(20,24,21,0.08); }
     .facts b { display: block; font-size: 13px; color: #141815; }
     .facts span { display: block; font-size: 11px; color: #576058; margin-top: 2px; }
+    .trust {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 11px; border-radius: 11px; margin-bottom: 14px;
+      background: rgba(25, 59, 41, 0.07); border: 1px solid rgba(25, 59, 41, 0.14);
+      font-size: 12px; font-weight: 600; color: #193B29; line-height: 1.3;
+    }
+    .trust i { width: 7px; height: 7px; border-radius: 50%; background: #193B29; flex-shrink: 0; }
+    .q-lbl { font-size: 12px; font-weight: 700; color: #576058; margin: 0 0 7px; }
+    .areas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 14px; }
+    .area-btn {
+      min-height: 44px; border-radius: 10px; border: 1px solid rgba(20,24,21,0.14);
+      background: #FFFFFF; color: #141815; font: 700 13px/1 'Onest', sans-serif;
+      cursor: pointer; transition: all 140ms ease;
+    }
+    .area-btn.is-on { background: #193B29; color: #FFFFFF; border-color: #193B29; }
     .btn {
       display: flex; align-items: center; justify-content: center; width: 100%;
       min-height: 50px; padding: 12px 16px; border-radius: 12px;
@@ -3453,16 +3550,24 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       </div>
     </div>
     <div class="bridge__body">
-      <h1>Посчитайте стоимость каркасного дома</h1>
-      <p class="sub">Выберите, где удобнее открыть калькулятор сметы и 8 готовых проектов с планировками и чертежами.</p>
+      <h1 id="gm-h1">Смета каркасного дома за 1 минуту в MAX</h1>
+      <p class="sub" id="gm-sub">Откройте мини-приложение: калькулятор в 3 комплектациях, 8 проектов с планировками, 11 построенных домов и ИИ-консультант.</p>
       <div class="facts">
         <div><b>От 57 тыс./м²</b><span>тёплый контур</span></div>
         <div><b>5–6 этапов</b><span>оплата по работам</span></div>
         <div><b>5 лет</b><span>гарантия</span></div>
       </div>
-      <a class="btn btn--main" id="btn-max" href="/max-app/">Открыть расчёт в MAX</a>
-      <a class="btn btn--alt" id="btn-web" href="/max-app/">Посчитать в браузере</a>
-      <p class="hint">Если приложение MAX не установлено — откроется сразу здесь</p>
+      <div class="trust"><i></i><span>Аккредитация строим.дом.рф (ID 4155) · Эскроу Банк ДОМ.РФ</span></div>
+      <p class="q-lbl">Какая площадь дома интересует?</p>
+      <div class="areas" id="gm-areas">
+        <button type="button" class="area-btn" data-area="80">80 м²</button>
+        <button type="button" class="area-btn is-on" data-area="100">100 м²</button>
+        <button type="button" class="area-btn" data-area="120">120 м²</button>
+        <button type="button" class="area-btn" data-area="140">140 м²</button>
+      </div>
+      <a class="btn btn--main" id="btn-max" href="/max-app/">Открыть расчёт 100 м² в MAX</a>
+      <a class="btn btn--alt" id="btn-web" href="/max-app/">Посчитать здесь в браузере</a>
+      <p class="hint">Смета придёт прямо в чат MAX · без навязчивых звонков</p>
       <div class="legal">
         ООО «Каркас Комфорт» · ИНН 6950240202 · ОГРН 1206900005894<br>
         <a href="/politika/">Политика конфиденциальности</a> · <a href="/">На основной сайт</a>
@@ -3484,24 +3589,88 @@ export function buildMaxApp({ projects, cases, pricing, site, outDir, leadEndpoi
       }
       var qs=new URLSearchParams(location.search);
       var bot=(qs.get('bot')||${JSON.stringify(maxBot)}).replace(/^@/,'').trim();
+      var chosenArea=Number(qs.get('area')||100)||100;
+      var chosenTab=(qs.get('tab')||'calc').trim();
+      var chosenOffer=(qs.get('offer')||'').trim().toLowerCase();
+      var ymClientId=readCookie('_ym_uid')||'';
+
+      var h1=document.getElementById('gm-h1');
+      var sub=document.getElementById('gm-sub');
+      var btnMax=document.getElementById('btn-max');
+      if(chosenOffer==='escrow'){
+        h1.textContent='Каркасный дом по эскроу ДОМ.РФ в MAX';
+        sub.textContent='Аккредитация строим.дом.рф (ID 4155). Посчитайте поэтапную смету и посмотрите 11 построенных домов в Тверской области.';
+      }else if(chosenOffer==='ai'){
+        h1.textContent='ИИ-инженер по каркасным домам в MAX';
+        sub.textContent='Спросите про цену под вашу площадь, пирог стен, фундамент или ипотеку — ответит за 5 секунд и подберёт проект.';
+        if(!qs.get('tab')) chosenTab='ai';
+      }else if(chosenOffer==='projects'){
+        h1.textContent='8 готовых проектов с ценами и планировками';
+        sub.textContent='Смотрите фасады, чертежи, комнаты и стоимость в 3 комплектациях прямо внутри MAX.';
+        if(!qs.get('tab')) chosenTab='projects';
+      }
+
+      function syncAreaUi(){
+        document.querySelectorAll('#gm-areas .area-btn').forEach(function(b){
+          b.classList.toggle('is-on', Number(b.dataset.area)===chosenArea);
+        });
+        if(chosenTab==='ai'){
+          btnMax.textContent='Открыть ИИ-консультанта в MAX';
+        }else if(chosenTab==='projects'){
+          btnMax.textContent='Смотреть проекты в MAX';
+        }else{
+          btnMax.textContent='Открыть расчёт '+chosenArea+' м² в MAX';
+        }
+      }
+
       function buildUrls(){
         var p=new URLSearchParams();
         if(qs.get('yclid')) p.set('y',qs.get('yclid'));
-        var ymUid=readCookie('_ym_uid'); if(ymUid) p.set('m',ymUid);
+        var uid=ymClientId||readCookie('_ym_uid'); if(uid) p.set('m',uid);
         if(qs.get('utm_source')) p.set('s',qs.get('utm_source'));
         if(qs.get('utm_medium')) p.set('d',qs.get('utm_medium'));
         if(qs.get('utm_campaign')) p.set('c',qs.get('utm_campaign'));
         if(qs.get('utm_content')) p.set('n',qs.get('utm_content'));
         if(qs.get('utm_term')) p.set('k',qs.get('utm_term'));
+        if(chosenTab) p.set('tb',chosenTab);
+        if(chosenArea && chosenTab==='calc') p.set('a',String(chosenArea));
+        if(qs.get('project')) p.set('pr',qs.get('project'));
+        if(qs.get('tier')) p.set('tr',qs.get('tier'));
+        if(chosenOffer) p.set('of',chosenOffer);
         var token=p.toString()?('t_'+b64url(p.toString())):'';
-        var webUrl='/max-app/'+(location.search||(token?'?startapp='+encodeURIComponent(token):''));
+        var webQs=new URLSearchParams(location.search);
+        if(chosenTab) webQs.set('tab',chosenTab);
+        if(chosenArea && chosenTab==='calc') webQs.set('area',String(chosenArea));
+        var webUrl='/max-app/'+(webQs.toString()?('?'+webQs.toString()):(token?'?startapp='+encodeURIComponent(token):''));
         var maxUrl=bot?('https://max.ru/'+encodeURIComponent(bot)+(token?'?startapp='+encodeURIComponent(token):'')):webUrl;
-        document.getElementById('btn-max').href=maxUrl;
+        btnMax.href=maxUrl;
         document.getElementById('btn-web').href=webUrl;
       }
+
+      document.querySelectorAll('#gm-areas .area-btn').forEach(function(b){
+        b.addEventListener('click',function(){
+          chosenArea=Number(b.dataset.area)||100;
+          chosenTab='calc';
+          syncAreaUi();
+          buildUrls();
+        });
+      });
+
+      syncAreaUi();
       buildUrls();
-      document.getElementById('btn-max').addEventListener('click',function(){buildUrls();try{ym(${Number(metrikaId)},'reachGoal','go_max_click');}catch(_){}});
-      document.getElementById('btn-web').addEventListener('click',function(){buildUrls();try{ym(${Number(metrikaId)},'reachGoal','go_web_calc_click');}catch(_){}});
+      if(!bot){
+        fetch('/api/max-public.php').then(function(r){return r.json();}).then(function(j){
+          if(j&&j.ok&&j.bot){ bot=String(j.bot).replace(/^@/,'').trim(); buildUrls(); }
+        }).catch(function(){});
+      }
+      try{
+        if(typeof ym==='function'){
+          ym(${Number(metrikaId)},'reachGoal','go_max_open',{offer:chosenOffer||'default',area:chosenArea});
+          ym(${Number(metrikaId)},'getClientID',function(cid){ if(cid){ ymClientId=String(cid); buildUrls(); } });
+        }
+      }catch(_){}
+      btnMax.addEventListener('click',function(){buildUrls();try{ym(${Number(metrikaId)},'reachGoal','go_max_click',{area:chosenArea,tab:chosenTab});}catch(_){}});
+      document.getElementById('btn-web').addEventListener('click',function(){buildUrls();try{ym(${Number(metrikaId)},'reachGoal','go_web_calc_click',{area:chosenArea,tab:chosenTab});}catch(_){}});
     })();
   </script>
 </body>

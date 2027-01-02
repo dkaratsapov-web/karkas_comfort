@@ -157,17 +157,105 @@ $type = (string) ($update['update_type'] ?? '');
 
 /* ---------- где живёт бот ---------- */
 
-function chat_remember(int|string $chatId, string $title = '', string $kind = 'chat'): void
+function chat_remember(int|string $chatId, string $title = '', string $kind = 'chat', array $extra = []): void
 {
     $all = jload(CHATS_FILE);
     $key = (string) $chatId;
-    $all[$key] = array_merge($all[$key] ?? [], [
+    $prev = is_array($all[$key] ?? null) ? $all[$key] : [];
+    $all[$key] = array_merge($prev, [
         'chat_id' => $key,
-        'title'   => $title !== '' ? $title : ($all[$key]['title'] ?? ''),
+        'title'   => $title !== '' ? $title : ($prev['title'] ?? ''),
         'kind'    => $kind,
         'seen'    => date('c'),
-    ]);
+    ], $extra);
     jsave(CHATS_FILE, $all);
+}
+
+function chat_get(int|string $chatId): array
+{
+    $all = jload(CHATS_FILE);
+    $row = $all[(string) $chatId] ?? [];
+    return is_array($row) ? $row : [];
+}
+
+function decode_start_payload(string $raw): array
+{
+    $raw = trim($raw);
+    if ($raw === '') return [];
+    if (!str_starts_with($raw, 't_')) {
+        return ['utm_campaign' => mb_substr($raw, 0, 100)];
+    }
+    $b64 = strtr(substr($raw, 2), '-_', '+/');
+    $pad = strlen($b64) % 4;
+    if ($pad > 0) $b64 .= str_repeat('=', 4 - $pad);
+    $decoded = base64_decode($b64, true);
+    if (!is_string($decoded) || $decoded === '') return [];
+    parse_str($decoded, $p);
+    if (!is_array($p)) return [];
+    $map = [
+        'y'  => 'yclid',
+        'm'  => 'ym_uid',
+        's'  => 'utm_source',
+        'd'  => 'utm_medium',
+        'c'  => 'utm_campaign',
+        'n'  => 'utm_content',
+        'k'  => 'utm_term',
+        'tb' => 'tab',
+        'a'  => 'area',
+        'pr' => 'project',
+        'tr' => 'tier',
+        'of' => 'offer',
+    ];
+    $out = [];
+    foreach ($map as $short => $full) {
+        if (isset($p[$short]) && is_string($p[$short]) && trim($p[$short]) !== '') {
+            $out[$full] = mb_substr(trim($p[$short]), 0, 120);
+        }
+    }
+    return $out;
+}
+
+function extract_ru_phone(string $text): string
+{
+    if (!preg_match('/(?:\+?7|8)?[\s\-\(\)]*\d{3}[\s\-\(\)]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}/u', $text, $m)) {
+        return '';
+    }
+    $digits = preg_replace('/\D+/', '', $m[0]) ?? '';
+    if (strlen($digits) === 10 && $digits[0] === '9') {
+        $digits = '7' . $digits;
+    } elseif (strlen($digits) === 11 && $digits[0] === '8') {
+        $digits = '7' . substr($digits, 1);
+    }
+    if (strlen($digits) !== 11 || $digits[0] !== '7') return '';
+    return sprintf('+7 (%s) %s-%s-%s', substr($digits, 1, 3), substr($digits, 4, 3), substr($digits, 7, 2), substr($digits, 9, 2));
+}
+
+function append_bot_lead(string $name, string $phone, string $message, array $track, string $senderId, string $chatId): array
+{
+    $id = date('Ymd-His') . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
+    $lead = [
+        'id'           => $id,
+        'date'         => date('c'),
+        'name'         => $name !== '' ? $name : 'Клиент MAX',
+        'phone'        => $phone,
+        'project'      => !empty($track['area']) ? ('Дом ' . $track['area'] . ' м² (чат бота MAX)') : 'Запрос из чата бота MAX',
+        'message'      => mb_substr($message, 0, 1000),
+        'page'         => '/max-bot/',
+        'source'       => !empty($track['yclid']) || !empty($track['utm_source']) ? 'MAX Bot (Директ)' : 'MAX Bot',
+        'utm_source'   => (string) ($track['utm_source'] ?? 'max'),
+        'utm_medium'   => (string) ($track['utm_medium'] ?? 'bot'),
+        'utm_campaign' => (string) ($track['utm_campaign'] ?? ''),
+        'utm_content'  => (string) ($track['utm_content'] ?? ''),
+        'utm_term'     => (string) ($track['utm_term'] ?? ''),
+        'yclid'        => (string) ($track['yclid'] ?? ''),
+        'ym_uid'       => (string) ($track['ym_uid'] ?? ''),
+        'max_user_id'  => $senderId,
+        'max_chat_id'  => $chatId,
+        'status'       => 'new',
+    ];
+    @file_put_contents(LEADS_FILE, json_encode($lead, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+    lead_state_set($id, ['status' => 'new', 'via' => 'max-bot']);
+    return $lead;
 }
 
 function chat_forget(int|string $chatId): void
@@ -199,16 +287,26 @@ function is_staff_chat(string $chatId, array $conf, string $userId = ''): bool
     return false;
 }
 
-function client_welcome_text(string $name = ''): string
+function client_welcome_text(string $name = '', array $track = []): string
 {
+    $intro = '';
+    if (!empty($track['area'])) {
+        $intro = "📐 Вижу, вас интересует дом около {$track['area']} м² — откройте калькулятор по кнопке ниже, площадь уже подставлена.\n\n";
+    } elseif (($track['offer'] ?? '') === 'escrow') {
+        $intro = "🏦 Работаем официально по эскроу Банк ДОМ.РФ (строим.дом.рф ID 4155) и Домклик.\n\n";
+    } elseif (($track['offer'] ?? '') === 'ai') {
+        $intro = "🤖 Задайте любой вопрос по цене, пирогу стен или подбору проекта прямо здесь — отвечу за несколько секунд.\n\n";
+    }
+
     return "🏡 Здравствуйте" . ($name !== '' ? ", $name" : '') . "!\n\n"
         . "Это «КаркасКомфорт» — строим каркасные дома под ключ в Твери, Тверской и Московской областях!\n\n"
+        . $intro
         . "📋 В нашем мини-приложении прямо внутри MAX вы можете:\n"
         . "- рассчитать смету дома за 1 минуту;\n"
         . "- посмотреть проекты с планировками и ценами;\n"
         . "- полистать фото реальных построенных домов;\n"
         . "- пообщаться с ИИ-консультантом по сметам, пирогу стен и подбору проекта\n\n"
-        . "👇 Нажмите синюю кнопку «Открыть» внизу экрана — или просто напишите ваш вопрос прямо сюда.";
+        . "👇 Нажмите синюю кнопку «Открыть» внизу экрана — или просто напишите ваш вопрос (или номер телефона для расчёта) прямо сюда.";
 }
 
 /* ---------- разбор события ---------- */
@@ -248,10 +346,16 @@ switch ($type) {
     }
 
     case 'bot_started': {
-        $chatId = (string) ($update['chat_id'] ?? '');
-        $name   = (string) ($update['user']['first_name'] ?? $update['user']['name'] ?? '');
-        chat_remember($chatId, $name, 'dialog');
-        max_send($token, ['chat_id' => $chatId], client_welcome_text($name));
+        $chatId  = (string) ($update['chat_id'] ?? '');
+        $name    = (string) ($update['user']['first_name'] ?? $update['user']['name'] ?? '');
+        $payload = (string) ($update['payload'] ?? $update['start_payload'] ?? '');
+        $track   = decode_start_payload($payload);
+        $extra   = $track ? ['track' => $track] : [];
+        chat_remember($chatId, $name, 'dialog', $extra);
+        if ($track) {
+            blog("старт из рекламы chat=$chatId src=" . ($track['utm_source'] ?? '') . " camp=" . ($track['utm_campaign'] ?? '') . " yclid=" . ($track['yclid'] ?? ''));
+        }
+        max_send($token, ['chat_id' => $chatId], client_welcome_text($name, $track));
         break;
     }
 
@@ -346,26 +450,55 @@ switch ($type) {
             break;
         }
 
-        /* Клиентское сообщение в личку — отвечаем через ИИ-консультанта (нейросеть или
-           встроенная база знаний сайта) и дублируем вопрос + ответ в рабочий чат менеджеров. */
+        /* Клиентское сообщение в личку — автозахват телефона в CRM, связный диалог
+           с ИИ-консультантом и дублирование с UTM/yclid в рабочий чат менеджеров. */
         if ($kind === 'dialog' && !$isStaff) {
-            $autoAi = !array_key_exists('ai_bot_auto_reply', $conf) || !empty($conf['ai_bot_auto_reply']);
-            $aiAnswer = '';
-            $aiMode = '';
-            if ($autoAi) {
-                $aiRes = ai_consultant_reply($conf, [['role' => 'user', 'content' => $text]], ['user_name' => $senderNm]);
-                if (!empty($aiRes['ok']) && !empty($aiRes['reply'])) {
-                    $aiAnswer = trim((string) $aiRes['reply']);
-                    $aiMode = (string) ($aiRes['mode'] ?? 'kb');
-                }
-            }
+            $chatData = chat_get($chatId);
+            $track    = is_array($chatData['track'] ?? null) ? $chatData['track'] : [];
+            $history  = is_array($chatData['ai_history'] ?? null) ? $chatData['ai_history'] : [];
+            $phone    = extract_ru_phone($text);
 
             $staffTo = !empty($conf['max_chat_id'])
                 ? ['chat_id' => (string) $conf['max_chat_id']]
                 : (!empty($conf['max_user_id']) ? ['user_id' => (string) $conf['max_user_id']] : null);
+
+            /* Если клиент написал номер телефона прямо в чат — сразу создаём карточку заявки! */
+            if ($phone !== '') {
+                $lead = append_bot_lead($senderNm, $phone, $text, $track, $senderId, $chatId);
+                if ($staffTo !== null) {
+                    max_send($token, $staffTo, max_lead_card($lead, 'new'), max_lead_buttons($lead, 'new', $domain));
+                }
+                max_send($token, ['chat_id' => $chatId],
+                    "✅ Спасибо, $senderNm! Записал ваш номер $phone и передал инженеру — свяжемся в ближайшее время, чтобы подготовить точную смету.\n\n"
+                    . "👇 Пока ждёте, можно посмотреть проекты с планировками и посчитать варианты в мини-приложении (кнопка «Открыть» внизу).");
+                blog("автозаявка из чата MAX $chatId ($senderNm, $phone, camp=" . ($track['utm_campaign'] ?? '') . ")");
+                break;
+            }
+
+            $autoAi = !array_key_exists('ai_bot_auto_reply', $conf) || !empty($conf['ai_bot_auto_reply']);
+            $aiAnswer = '';
+            $aiMode = '';
+            if ($autoAi) {
+                $aiMsgs = array_slice($history, -6);
+                $aiMsgs[] = ['role' => 'user', 'content' => $text];
+                $aiRes = ai_consultant_reply($conf, $aiMsgs, ['user_name' => $senderNm]);
+                if (!empty($aiRes['ok']) && !empty($aiRes['reply'])) {
+                    $aiAnswer = trim((string) $aiRes['reply']);
+                    $aiMode = (string) ($aiRes['mode'] ?? 'kb');
+                    $aiMsgs[] = ['role' => 'assistant', 'content' => mb_substr($aiAnswer, 0, 900)];
+                    chat_remember($chatId, $senderNm, 'dialog', ['ai_history' => array_slice($aiMsgs, -8)]);
+                }
+            }
+
             if ($staffTo !== null) {
+                $srcParts = array_filter([
+                    (string) ($track['utm_source'] ?? ''),
+                    (string) ($track['utm_campaign'] ?? ''),
+                    (string) ($track['utm_term'] ?? ''),
+                ]);
+                $srcLine = $srcParts ? ("\nИсточник: " . implode(' / ', $srcParts) . (!empty($track['yclid']) ? ' (Директ)' : '')) : '';
                 $staffMsg = "💬 Вопрос от клиента в боте MAX\n"
-                    . "От: $senderNm" . ($senderId !== '' ? " (user_id: $senderId)" : '') . "\n\n"
+                    . "От: $senderNm" . ($senderId !== '' ? " (user_id: $senderId)" : '') . $srcLine . "\n\n"
                     . "Вопрос:\n" . mb_substr($text, 0, 1200);
                 if ($aiAnswer !== '') {
                     $staffMsg .= "\n\n🤖 ИИ-консультант (" . ($aiMode === 'llm' ? 'нейросеть' : 'база знаний') . ") ответил:\n"
@@ -376,7 +509,7 @@ switch ($type) {
 
             if ($aiAnswer !== '') {
                 max_send($token, ['chat_id' => $chatId],
-                    $aiAnswer . "\n\n👇 Подобрать проект, посчитать смету или открыть полный чат с ИИ-гидом можно по синей кнопке «Открыть» внизу экрана.");
+                    $aiAnswer . "\n\n👇 Подобрать проект, посчитать смету или открыть полный чат с ИИ-гидом можно по синей кнопке «Открыть» внизу экрана (или оставьте номер телефона — инженер перезвонит с точной сметой).");
             } else {
                 max_send($token, ['chat_id' => $chatId],
                     "✅ Спасибо! Записал ваш вопрос и передал специалисту — ответим в ближайшее время.\n\n"
